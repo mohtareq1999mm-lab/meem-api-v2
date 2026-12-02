@@ -1,0 +1,11 @@
+{
+    "name": "Access",
+    "alias": "access",
+    "description": "Accounts parity port module",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Access\\Providers\\AccessServiceProvider"
+    ],
+    "files": []
+}

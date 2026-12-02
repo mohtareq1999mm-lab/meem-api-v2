@@ -78,7 +78,13 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'ar'),
+
+    // Parity: legacy config/app.php line 107 (accepted `lang` header values).
+    'supported_locales' => ['en', 'ar'],
+
+    // Parity: legacy config/app.php line 52. Default true bypasses the `throttle` alias.
+    'disable_rate_limiting' => (bool) env('DISABLE_RATE_LIMITING', true),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
