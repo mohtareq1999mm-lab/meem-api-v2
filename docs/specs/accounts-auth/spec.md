@@ -50,12 +50,18 @@ Port the accounts area as a **parity port** into four modules: Users, Auth, Acce
 
 ## Testing Decisions
 
-- One seam: HTTP feature tests through the real routes with a real MySQL 8.4 database (Pest). The test sends a request and asserts status, JSON body, and database effect. No tests of internal classes.
-- A good test checks external behavior only and survives a refactor of the internals.
-- Mock only system boundaries: SMS gateway, social provider, clock.
+- Owner decision 2026-12-02 4:12 PM: "all of them, every type". This overrides the single-seam proposal. Test types in use:
+  1. HTTP feature tests through the real routes on real MySQL 8.4 (status, JSON body, database effect). Primary proof for every one of the 45 routes.
+  2. Unit tests on internal classes (services, actions, resources, value rules).
+  3. Validation tests (form requests: each rule, each error message key).
+  4. Policy and permission tests (who may call what: guest, Customer, Admin, super admin, Role and Permission combinations).
+  5. Integration tests with system boundaries mocked: SMS gateway, social provider, clock.
+  6. Database and migration tests (schema matches legacy columns and keys).
+  7. Parity gate test (route list of the new app equals the 45 legacy routes by method, URL, middleware).
+- Per ticket, the ticket doc lists which of these types apply and why.
+- A good test checks behavior, not private details; unit tests target public methods only.
 - Per route: happy path, 401, 403, 404 and validation error where they apply.
-- Prior art: the legacy repo has no comparable feature tests; CI (Pint, Larastan, Pest, secret scan) already runs on main.
-- Seam status: proposed by the agent, awaiting the owner's confirmation.
+- Prior art: none in legacy; CI (Pint, Larastan, Pest, secret scan) already runs on main.
 
 ## Out of Scope
 

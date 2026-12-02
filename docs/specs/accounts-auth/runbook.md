@@ -10,11 +10,11 @@ Source of truth: `.agents/skills/` (pinned in `skills-lock.json`, repo mattpococ
 | 1 | Grill | grill-with-docs = grilling + domain-modeling | the idea, legacy code | ADRs `docs/adr/0002-0023`, `GLOSSARY.md` | Frontier empty, owner confirmed shared understanding. Parity reading confirmed 2026-12-02. |
 | 1a | Research | research | a question needing primary sources | cited markdown note | Used for the legacy read: primary source is the legacy repo file itself, read at port time. |
 | 1b | Prototype | prototype | a design question that needs a runnable answer | throwaway branch `prototype/<name>` | Not needed so far: parity port has no open runnable question. Reopen if one appears. |
-| 2 | Spec | to-spec | grilled thread, legacy code | spec issue (label `spec`, `ready-for-agent`) + `docs/specs/accounts-auth/spec.md` | Test seam(s) agreed by the owner (one lettered question). |
+| 2 | Spec | to-spec | grilled thread, legacy code | spec issue (label `spec`, `ready-for-agent`) + `docs/specs/accounts-auth/spec.md` | Test seams agreed by the owner. Done 2026-12-02: all test types (feature, unit, validation, policy, integration with mocks, database, parity gate). |
 | 3 | Tickets | to-tickets | the spec | one GitHub issue per tracer-bullet slice, native blocking edges, label `ready-for-agent` | Owner approves granularity and blocking edges. |
 | 4 | Triage | triage | raw bugs/requests | not used for to-tickets output (already agent-ready) | Only for issues the owner did not create. |
 | 5 | Implement | implement (one ticket per run) | one ticket | branch `<ticket>-<slug>`, commits, `docs/specs/accounts-auth/tickets/NN-slug.md` | Ticket's acceptance criteria all met. Full suite green once at the end. |
-| 5a | TDD | tdd (called by implement) | ticket, agreed seam | red then green, one slice at a time; no test at an unconfirmed seam | Every acceptance criterion has a test at the agreed seam. |
+| 5a | TDD | tdd (called by implement) | ticket, agreed seam | red then green, one slice at a time; only the agreed test types | Every acceptance criterion has tests of the applicable agreed types. |
 | 5b | Review | code-review (called by implement) | diff vs main, spec issue | Standards report + Spec report, side by side | All findings fixed or recorded. Plus the owner's rule: line-by-line check against the legacy file. |
 | 6 | PR | pr (body template) | the branch | PR closing the ticket: Summary, Evidence (before/after test output), Merge Danger (door, blast radius) | CI green (secret scan, Pint+Larastan, Pest on MySQL 8.4). Merge only after green CI. |
 | 7 | Diagnose | diagnosing-bugs | a bug that resists a glance | red-capable loop, regression test | Only when a bug appears. No theory before a red command exists. |
