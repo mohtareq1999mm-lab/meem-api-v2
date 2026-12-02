@@ -18,3 +18,10 @@ parameters:
         -
             identifier: trait.unused
             path: app/Traits/ApiResponse.php
+        # Legacy Handler kept line for line (docblock types, return type, null-coalesce).
+        -
+            identifiers:
+                - property.phpDocType
+                - return.type
+                - nullCoalesce.offset
+            path: app/Exceptions/Handler.php

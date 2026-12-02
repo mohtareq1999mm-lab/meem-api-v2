@@ -1,14 +1,19 @@
 <?php
 
+use App\Exceptions\Handler;
 use App\Http\Middleware\BypassThrottle;
 use App\Http\Middleware\CheckLangMiddleware;
 use App\Http\Middleware\GuestRateLimit;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
+    ->withSingletons([
+        ExceptionHandler::class => Handler::class,
+    ])
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',

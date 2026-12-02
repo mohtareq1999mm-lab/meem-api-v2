@@ -1,0 +1,33 @@
+# T1b: Shared kernel (issue: to be created after the owner approves it)
+
+Draft status: branch `feat/t1b-shared-kernel`, no PR until the ticket is approved. Blocks T2-T11.
+
+## What
+The legacy pieces every account route depends on: message-key constants, the full message catalogue (ar, en), `MarvelException`, the `ApiRejection` contract and the JSON exception `Handler`.
+
+## Why
+Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LISTED_SUCCESSFULLY`), throws `MarvelException`, and relies on the Handler for every 401/403/404/422 body. No ticket covered them.
+
+## Alternatives
+- Port constants and catalogue per ticket (only the keys each route uses). Rejected: 1021 constant lines and about 1500 lang lines are shared by all modules; splitting them invites drift from legacy.
+- Not yet in this ticket (waiting for the owner's package decision): prettus repository base, Resource base, MediaManager, Role/Permission enums.
+
+## Legacy sources read and where they went
+
+| Legacy source | Lines | New file | Result |
+|---|---|---|---|
+| `app/Exceptions/Handler.php` | 1-468 (all) | `app/Exceptions/Handler.php` | same render logic and helpers; registered as the ExceptionHandler singleton in `bootstrap/app.php` |
+| `packages/marvel/src/Exceptions/PickbazarException.php` | 1-52 | `app/Exceptions/MarvelException.php` | same class |
+| `app/Contracts/ApiRejection.php` | 1-end | `app/Contracts/ApiRejection.php` | same interface |
+| `packages/marvel/config/constants.php` | 1-1021 (all) | `app/Support/constants.php` | same defines; loaded in `AppServiceProvider::register` (legacy: `ShopServiceProvider` line 230) |
+| `packages/marvel/config/shop.php` | 33-41, 58 | `config/shop.php` | keys the constants read |
+| `resources/lang/{ar,en}/message.php` | all (702 / 791) | `lang/{ar,en}/message.php` | byte-identical (`cmp`) |
+
+## Deviations
+- S1: `MarvelException` no longer implements the GraphQL `RendersErrorsExtensions` interface (no GraphQL here). Methods kept.
+- S2: Handler: the `GuestSessionRejection` branch and the additive guest `code` key are not ported; they belong to the guest module.
+- S3: `phpstan.neon` ignores three legacy-shaped findings in the Handler.
+- S4: Pint style changes only (use ordering, spacing).
+
+## Test types
+Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded. Policy mapping of spatie exceptions is inside the Handler cases.

@@ -14,7 +14,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Legacy loads packages/marvel/config/constants.php through ShopServiceProvider (line 230).
+        require_once __DIR__.'/../Support/constants.php';
     }
 
     /**
