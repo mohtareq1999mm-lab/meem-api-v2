@@ -41,3 +41,10 @@ parameters:
                 - larastan.noEnvCallsOutsideOfConfig
                 - nullCoalesce.expr
             path: app/Notifications/OneTimePasswordNotification.php
+        # Parity port of the legacy User model: untyped $fillable/$hidden docblocks, magic `type` column, method_exists guard.
+        -
+            identifiers:
+                - property.phpDocType
+                - function.alreadyNarrowedType
+                - property.notFound
+            path: Modules/Users/app/Models/User.php
