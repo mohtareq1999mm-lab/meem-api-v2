@@ -46,3 +46,11 @@ parameters:
         -
             identifier: property.onlyWritten
             path: Modules/Users/app/Http/Controllers/UserController.php
+        # Parity port: legacy untyped repository results (findOrFail may be a Collection, create returns Model).
+        -
+            identifiers:
+                - property.notFound
+                - method.notFound
+            paths:
+                - Modules/Users/app/Http/Controllers/UserController.php
+                - Modules/Users/app/Repositories/UserRepository.php
