@@ -29,6 +29,9 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 | `packages/marvel/src/Http/Resources/RoleResource.php` | 1-26 | `app/Http/Resources/RoleResource.php` | namespace swap only |
 | `packages/marvel/src/Http/Resources/PermissionResource.php` | 1-26 | `app/Http/Resources/PermissionResource.php` | namespace swap only |
 | `packages/marvel/src/Traits/MediaManager.php` | 1-73 (all) | `app/Traits/MediaManager.php` | namespace swap + Pint style (see S7) |
+| `app/Enums/QueueName.php` | 1-63 (all) | `app/Enums/QueueName.php` | byte-identical (native enum) |
+| `config/queue.php` queues block | 20-37 | `config/queue.php` | same block with parity comment |
+| `app/Notifications/VerifyEmailNotification.php` | 1-16 (all) | `app/Notifications/VerifyEmailNotification.php` | byte-identical |
 
 ## Deviations
 - S1: `MarvelException` no longer implements the GraphQL `RendersErrorsExtensions` interface (no GraphQL here). Methods kept.
@@ -40,5 +43,10 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 - S7: Pint reformatted the MediaManager trait (concat spacing, not-operator spacing, blank lines). Logic untouched; verified by diff before Pint ran.
 - S8: `phpstan.neon` ignores `trait.unused` for MediaManager; controllers start using it from T2 on.
 
+## Still pending in this ticket
+- prettus repository base classes (waiting for the owner's package answer A/B).
+- Legacy User model (waiting for the scoping answer: accounts-only relations now vs full relation set; also needs package question 3, spatie/laravel-one-time-passwords).
+- `App\Events\UserRolesUpdated`: constructor type-hints the User model, so it lands with the User model.
+
 ## Test types
-Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases), MediaManager unit-style cases against a fixture model with a real media table (9 cases: multi/single upload, replace, clear-then-upload, delete, no-file false paths, uuid file names). Policy mapping of spatie exceptions is inside the Handler cases.
+Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases), MediaManager unit-style cases against a fixture model with a real media table (9 cases: multi/single upload, replace, clear-then-upload, delete, no-file false paths, uuid file names), queue-name resolution and verify-email notification queue (4 cases). Policy mapping of spatie exceptions is inside the Handler cases.
