@@ -28,6 +28,7 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 | `packages/marvel/src/Http/Resources/Resource.php` | 1-21 | `app/Http/Resources/Resource.php` | namespace swap only |
 | `packages/marvel/src/Http/Resources/RoleResource.php` | 1-26 | `app/Http/Resources/RoleResource.php` | namespace swap only |
 | `packages/marvel/src/Http/Resources/PermissionResource.php` | 1-26 | `app/Http/Resources/PermissionResource.php` | namespace swap only |
+| `packages/marvel/src/Traits/MediaManager.php` | 1-73 (all) | `app/Traits/MediaManager.php` | namespace swap + Pint style (see S7) |
 
 ## Deviations
 - S1: `MarvelException` no longer implements the GraphQL `RendersErrorsExtensions` interface (no GraphQL here). Methods kept.
@@ -36,6 +37,8 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 - S4: Pint style changes only (use ordering, spacing).
 - S5: `bensampo/laravel-enum` kept for enum parity: legacy pins 6.6.4 (`packages/marvel/composer.json:27`); installed 6.14.1, the newest 6.x, which supports Laravel 13. The three enums extend `BenSampo\Enum\Enum` exactly as legacy.
 - S6: `phpstan.neon` ignores legacy-shaped `property.notFound` / `method.notFound` findings under `app/Http/Resources/` (JsonResource magic accessors).
+- S7: Pint reformatted the MediaManager trait (concat spacing, not-operator spacing, blank lines). Logic untouched; verified by diff before Pint ran.
+- S8: `phpstan.neon` ignores `trait.unused` for MediaManager; controllers start using it from T2 on.
 
 ## Test types
-Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases). Policy mapping of spatie exceptions is inside the Handler cases.
+Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases), MediaManager unit-style cases against a fixture model with a real media table (9 cases: multi/single upload, replace, clear-then-upload, delete, no-file false paths, uuid file names). Policy mapping of spatie exceptions is inside the Handler cases.

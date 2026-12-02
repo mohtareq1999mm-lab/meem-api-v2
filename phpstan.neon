@@ -18,6 +18,10 @@ parameters:
         -
             identifier: trait.unused
             path: app/Traits/ApiResponse.php
+        # Used by the controllers of the module tickets (not yet merged).
+        -
+            identifier: trait.unused
+            path: app/Traits/MediaManager.php
         # Legacy Handler kept line for line (docblock types, return type, null-coalesce).
         -
             identifiers:
