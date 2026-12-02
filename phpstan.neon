@@ -9,3 +9,12 @@ parameters:
         - Modules
     excludePaths:
         - Modules/*/tests
+    ignoreErrors:
+        # Parity ports of legacy code: kept line for line, so these legacy-shaped patterns stay.
+        -
+            identifier: function.alreadyNarrowedType
+            path: app/Http/Middleware/CheckLangMiddleware.php
+        # Used by the controllers of the module tickets (not yet merged).
+        -
+            identifier: trait.unused
+            path: app/Traits/ApiResponse.php
