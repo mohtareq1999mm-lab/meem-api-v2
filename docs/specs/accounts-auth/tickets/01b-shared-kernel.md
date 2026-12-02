@@ -1,6 +1,6 @@
-# T1b: Shared kernel (issue: to be created after the owner approves it)
+# T1b: Shared kernel (issue #19)
 
-Draft status: branch `feat/t1b-shared-kernel`, no PR until the ticket is approved. Blocks T2-T11.
+Branch `feat/t1b-shared-kernel`, PR closes #19. Blocks T2-T12.
 
 ## What
 The legacy pieces every account route depends on: message-key constants, the full message catalogue (ar, en), `MarvelException`, the `ApiRejection` contract and the JSON exception `Handler`.
