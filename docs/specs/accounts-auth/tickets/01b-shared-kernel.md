@@ -32,6 +32,11 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 | `app/Enums/QueueName.php` | 1-63 (all) | `app/Enums/QueueName.php` | byte-identical (native enum) |
 | `config/queue.php` queues block | 20-37 | `config/queue.php` | same block with parity comment |
 | `app/Notifications/VerifyEmailNotification.php` | 1-16 (all) | `app/Notifications/VerifyEmailNotification.php` | byte-identical |
+| `config/one-time-passwords.php` | 1-75 (all) | `config/one-time-passwords.php` | namespace swap only (notification class) |
+| `packages/marvel/src/Notifications/OneTimePasswordNotification.php` | 1-47 (all) | `app/Notifications/OneTimePasswordNotification.php` | namespace swap only |
+| `resources/views/emails/one-time-passwords.blade.php` | all | `resources/views/emails/one-time-passwords.blade.php` | byte-identical (`cmp`) |
+| `database/migrations/2026_06_01_065407_create_one_time_passwords_table.php` | 1-24 (all) | `Modules/Auth/database/migrations/` same name | line-for-line + parity comment |
+| `packages/marvel/src/Database/Repositories/BaseRepository.php` | helpers only | `app/Repositories/Repository.php` | thin Eloquent rewrite per ADR 0024 (owner chose B, no prettus) |
 
 ## Deviations
 - S1: `MarvelException` no longer implements the GraphQL `RendersErrorsExtensions` interface (no GraphQL here). Methods kept.
@@ -42,11 +47,17 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 - S6: `phpstan.neon` ignores legacy-shaped `property.notFound` / `method.notFound` findings under `app/Http/Resources/` (JsonResource magic accessors).
 - S7: Pint reformatted the MediaManager trait (concat spacing, not-operator spacing, blank lines). Logic untouched; verified by diff before Pint ran.
 - S8: `phpstan.neon` ignores `trait.unused` for MediaManager; controllers start using it from T2 on.
+- S9: `phpstan.neon` ignores two legacy-shaped findings in `OneTimePasswordNotification` (env() call in toMail, redundant ??); ported as-is per parity.
+- S10: Thin repository drops prettus `RequestCriteria` magic and `CacheableRepository` (legacy ran cache disabled); observable behavior pinned by tests per ADR 0024. Legacy `findOneByField` `$columns`-shadowing quirk kept.
+
+## Package decisions (owner, 2026-12-02 7:52 PM relay)
+- ADR 0024: no prettus/l5-repository; thin Eloquent repository (option B).
+- ADR 0025: bensampo/laravel-enum kept (option A, parity); 6.14.1 installed.
+- ADR 0026: spatie/laravel-one-time-passwords approved for the email OTP login; 1.1.2 installed.
 
 ## Still pending in this ticket
-- prettus repository base classes (waiting for the owner's package answer A/B).
-- Legacy User model (waiting for the scoping answer: accounts-only relations now vs full relation set; also needs package question 3, spatie/laravel-one-time-passwords).
+- Legacy User model (waiting for the scoping answer: accounts-only relations now vs full relation set).
 - `App\Events\UserRolesUpdated`: constructor type-hints the User model, so it lands with the User model.
 
 ## Test types
-Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases), MediaManager unit-style cases against a fixture model with a real media table (9 cases: multi/single upload, replace, clear-then-upload, delete, no-file false paths, uuid file names), queue-name resolution and verify-email notification queue (4 cases). Policy mapping of spatie exceptions is inside the Handler cases.
+Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases), MediaManager unit-style cases against a fixture model with a real media table (9 cases: multi/single upload, replace, clear-then-upload, delete, no-file false paths, uuid file names), queue-name resolution and verify-email notification queue (4 cases), OTP config values + create/consume/expiry/notification end to end against the real one_time_passwords table (5 cases), thin repository behavior (7 cases). Policy mapping of spatie exceptions is inside the Handler cases.

@@ -35,3 +35,9 @@ parameters:
                 - property.notFound
                 - method.notFound
             path: app/Http/Resources/*
+        # Parity port: legacy notification calls env() in toMail and keeps a redundant ?? .
+        -
+            identifiers:
+                - larastan.noEnvCallsOutsideOfConfig
+                - nullCoalesce.expr
+            path: app/Notifications/OneTimePasswordNotification.php
