@@ -5,11 +5,14 @@ namespace Modules\Users\Repositories;
 use App\Exceptions\MarvelException;
 use App\Repositories\Repository;
 use App\Traits\MediaManager;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Modules\Users\Models\Address;
 use Modules\Users\Models\User;
+use Spatie\Permission\Models\Role;
 
 // Parity port of Marvel\Database\Repositories\UserRepository (legacy lines 20-54 header, 76-100 updateUser, 127-136 checkIfApplicationIsValid).
+// addUserWithRole: legacy 138-160 (the prettus ValidatorException catch is dropped, the thin repository never throws it).
 // ADR 0024: prettus base replaced by the thin Repository; boot()/RequestCriteria/$fieldSearchable dropped (the controller applies search itself).
 class UserRepository extends Repository
 {
@@ -60,5 +63,27 @@ class UserRepository extends Repository
         // return $useMustVerifyLicense;
 
         return true;
+    }
+
+    public function addUserWithRole($request)
+    {
+        $user = $this->create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'email_verified_at' => now(),
+            'type' => 'admin',
+            'phone_number' => $request->phone_number,
+            'is_active' => isset($request->is_active) ? $request->is_active : 0,
+        ]);
+        if ($request->hasFile('image')) {
+            $this->uploadSingleImage($request, 'image', $user, 'user-image', 'users');
+        }
+        $role = Role::whereIn('id', $request->roles)->get();
+        if ($role->count() > 0) {
+            $user->assignRole($role);
+        }
+
+        return $user;
     }
 }
