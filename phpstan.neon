@@ -18,3 +18,26 @@ parameters:
         -
             identifier: trait.unused
             path: app/Traits/ApiResponse.php
+        # Used by the controllers of the module tickets (not yet merged).
+        -
+            identifier: trait.unused
+            path: app/Traits/MediaManager.php
+        # Legacy Handler kept line for line (docblock types, return type, null-coalesce).
+        -
+            identifiers:
+                - property.phpDocType
+                - return.type
+                - nullCoalesce.offset
+            path: app/Exceptions/Handler.php
+        # Legacy JsonResource subclasses read model attributes through magic properties.
+        -
+            identifiers:
+                - property.notFound
+                - method.notFound
+            path: app/Http/Resources/*
+        # Parity port: legacy notification calls env() in toMail and keeps a redundant ?? .
+        -
+            identifiers:
+                - larastan.noEnvCallsOutsideOfConfig
+                - nullCoalesce.expr
+            path: app/Notifications/OneTimePasswordNotification.php

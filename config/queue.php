@@ -17,6 +17,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Queue Names — Semantic Roles (config-driven)
+    |--------------------------------------------------------------------------
+    |
+    | Parity port of legacy config/queue.php lines 20-37. Physical queue names
+    | are per-project deployment configuration and MUST come from env
+    | (QUEUE_HIGH / QUEUE_MEDIUM). Application code references only the
+    | semantic role; the neutral fallback (high/medium) is used only when a
+    | deployment has not set its own physical name.
+    |
+    |   config('queue.queues.high')   → env('QUEUE_HIGH', 'high')
+    |   config('queue.queues.medium') → env('QUEUE_MEDIUM', 'medium')
+    |
+    */
+
+    'queues' => [
+        'high' => env('QUEUE_HIGH', 'high'),
+        'medium' => env('QUEUE_MEDIUM', 'medium'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
     |
