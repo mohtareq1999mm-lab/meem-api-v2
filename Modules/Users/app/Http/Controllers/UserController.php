@@ -9,11 +9,13 @@ use App\Http\Controllers\CoreController;
 use App\Traits\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Modules\Users\Http\Requests\AdminCreateUserRequest;
 use Modules\Users\Http\Requests\UserUpdateRequest;
 use Modules\Users\Http\Resources\UserResource;
+use Modules\Users\Models\User;
 use Modules\Users\Repositories\UserRepository;
 
-// Parity port of Marvel\Http\Controllers\UserController (legacy lines 66-86 constructor, 121-190 index, 242-254 show, 280-298 update, 352-368 me).
+// Parity port of Marvel\Http\Controllers\UserController (legacy lines 66-86 constructor, 121-190 index, 242-254 show, 280-298 update, 352-368 me, 369-488 admin user methods, 755-785 banUser/activeUser).
 // Other methods land with their tickets.
 class UserController extends CoreController
 {
@@ -27,8 +29,13 @@ class UserController extends CoreController
     {
         $this->repository = $repository;
         $this->applicationIsValid = $this->repository->checkIfApplicationIsValid();
-        $this->middleware('permission:'.Permission::VIEW_USERS, ['only' => ['index', 'show']]);
-        $this->middleware('permission:'.Permission::EDIT_USER, ['only' => ['update']]);
+        $this->middleware('permission:'.Permission::VIEW_USERS, ['only' => ['index', 'show', 'adminTrashedUsers']]);
+        $this->middleware('permission:'.Permission::CREATE_USER, ['only' => ['adminAddUsers']]);
+        $this->middleware('permission:'.Permission::DELETE_USER, ['only' => ['adminDeleteUsers', 'adminDeleteUsersForever']]);
+        $this->middleware('permission:'.Permission::EDIT_USER, ['only' => ['adminUpdateActivationUsers', 'update']]);
+        $this->middleware('permission:'.Permission::RESTORE_USER, ['only' => ['adminRestoreUser']]);
+        $this->middleware('permission:'.Permission::BAN_USER, ['only' => ['banUser']]);
+        $this->middleware('permission:'.Permission::ACTIVATE_USER, ['only' => ['activeUser']]);
     }
 
     public function index(Request $request)
@@ -228,6 +235,169 @@ class UserController extends CoreController
             throw new AuthorizationException(NOT_AUTHORIZED);
         } catch (MarvelException $e) {
             throw new MarvelException(NOT_AUTHORIZED);
+        }
+    }
+
+    public function adminAddUsers(AdminCreateUserRequest $request)
+    {
+        try {
+            $user = $this->repository->addUserWithRole($request);
+            $user->load(['roles']);
+
+            return $this->apiResponse(USER_ADDED_SUCCESSFULLY, 200, true, UserResource::make($user));
+        } catch (MarvelException $e) {
+            throw new MarvelException(SOMETHING_WENT_WRONG);
+        }
+    }
+
+    public function adminDeleteUsers($id)
+    {
+        try {
+            $user = $this->repository->findOrFail($id);
+            if ($user->hasRole('super_admin') || $user->id === auth()->id()) {
+                return $this->apiResponse(USER_ADMIN_CANNOT_BE_DELETED, 400, false);
+            }
+            $user->tokens()->delete();
+            $user->delete();
+
+            return $this->apiResponse(USER_DELETED_SUCCESSFULLY, 200, true);
+        } catch (MarvelException $e) {
+            throw new MarvelException(NOT_FOUND);
+        }
+    }
+
+    public function adminDeleteUsersForever($id)
+    {
+        try {
+            $user = User::withTrashed()->findOrFail($id);
+            if ($user->hasRole('super_admin') || $user->id === auth()->id()) {
+                return $this->apiResponse(USER_ADMIN_CANNOT_BE_DELETED, 400, false);
+            }
+            $user->forceDelete();
+
+            return $this->apiResponse(USER_DELETED_SUCCESSFULLY, 200, true);
+        } catch (MarvelException $e) {
+            throw new MarvelException(NOT_FOUND);
+        }
+    }
+
+    public function adminRestoreUser($id)
+    {
+        try {
+            $user = User::withTrashed()->findOrFail($id);
+            if (! $user->trashed()) {
+                return $this->apiResponse(USER_CANNOT_BE_RESTORED, 400, false);
+            }
+            $user->restore();
+
+            return $this->apiResponse(USER_RESTORED_SUCCESSFULLY, 200, true);
+        } catch (MarvelException $e) {
+            throw new MarvelException(NOT_FOUND);
+        }
+    }
+
+    public function adminTrashedUsers(Request $request)
+    {
+        $limit = $request->limit ? $request->limit : 15;
+        $trashedUsers = User::onlyTrashed()
+            ->with(['permissions'])
+            ->paginate($limit);
+        $data = UserResource::collection($trashedUsers)->response()->getData(true);
+
+        return $this->apiResponse(FETCH_DATA_SUCCESSFULLY, 200, true, [
+            'data' => $data['data'] ?? [],
+            'page' => $data['meta']['current_page'] ?? 0,
+            'current_page' => $data['meta']['current_page'] ?? 0,
+            'from' => $data['meta']['from'] ?? 0,
+            'to' => $data['meta']['to'] ?? 0,
+            'last_page' => $data['meta']['last_page'] ?? 0,
+            'path' => $data['meta']['path'] ?? '',
+            'per_page' => $data['meta']['per_page'] ?? 0,
+            'total' => $data['meta']['total'] ?? 0,
+            'next_page_url' => $data['links']['next'] ?? '',
+            'prev_page_url' => $data['links']['prev'] ?? '',
+            'last_page_url' => $data['links']['last'] ?? '',
+            'first_page_url' => $data['links']['first'] ?? '',
+        ]);
+    }
+
+    public function adminUpdateActivationUsers(Request $request)
+    {
+        $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+        ]);
+        try {
+            $user = $this->repository->findOrFail($request->user_id);
+            if ($user->hasRole('super_admin')) {
+                if ($user->id === auth()->id() || $user->is_active === false) {
+                    return $this->apiResponse(USER_CANNOT_BE_UPDATED, 400, false);
+                }
+            }
+            $user->is_active = ! $user->is_active;
+            $user->save();
+
+            return $this->apiResponse(USER_UPDATED_SUCCESSFULLY, 200, true);
+        } catch (MarvelException $e) {
+            throw new MarvelException(NOT_FOUND);
+        }
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/ban-user",
+     *     operationId="banUser",
+     *     tags={"User Management"},
+     *     summary="Ban User",
+     *     description="Deactivate a user account and all their shops. Requires SUPER_ADMIN permission.",
+     *     security={{"sanctum": {}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"id"},
+     *
+     *             @OA\Property(property="id", type="integer", example=5, description="User ID to ban")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=200, description="User banned successfully"),
+     *     @OA\Response(response=401, description="Unauthenticated"),
+     *     @OA\Response(response=403, description="Forbidden - requires SUPER_ADMIN")
+     * )
+     */
+    public function banUser(Request $request)
+    {
+        try {
+            $user = $request->user();
+            if ($user && $user->hasPermissionTo(Permission::BAN_USER) && $user->id != $request->id) {
+                $banUser = User::findOrFail($request->id);
+                $banUser->tokens()->delete();
+                $banUser->is_active = false;
+                $banUser->save();
+
+                return $this->apiResponse(USER_DEACTIVATED_SUCCESSFULLY, 200);
+            }
+            throw new AuthorizationException(NOT_AUTHORIZED);
+        } catch (MarvelException $th) {
+            throw new MarvelException(SOMETHING_WENT_WRONG);
+        }
+    }
+
+    public function activeUser(Request $request)
+    {
+        try {
+            $user = $request->user();
+            if ($user && $user->hasPermissionTo(Permission::ACTIVATE_USER) && $user->id != $request->id) {
+                $activeUser = User::findOrFail($request->id);
+                $activeUser->is_active = true;
+                $activeUser->save();
+
+                return $this->apiResponse(USER_ACTIVATED_SUCCESSFULLY, 200);
+            }
+            throw new AuthorizationException(NOT_AUTHORIZED);
+        } catch (MarvelException $th) {
+            throw new MarvelException(SOMETHING_WENT_WRONG);
         }
     }
 }
