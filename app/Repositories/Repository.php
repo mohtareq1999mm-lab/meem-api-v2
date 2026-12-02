@@ -30,6 +30,14 @@ abstract class Repository
         return $this->newQuery()->with($relations);
     }
 
+    /**
+     * Legacy prettus where() followed by get()/find(): a plain Eloquent where on a fresh query.
+     */
+    public function where($column, $operator = null, $value = null): Builder
+    {
+        return $this->newQuery()->where(...func_get_args());
+    }
+
     public function find($id, $columns = ['*'])
     {
         return $this->newQuery()->find($id, $columns);
