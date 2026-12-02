@@ -30,6 +30,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     use HasApiTokens;
     use HasFactory;
     use HasOneTimePasswords;
+
     // DISABLED: use Notifiable;
     use HasRoles {
         assignRole as protected assignRoleViaTrait;
