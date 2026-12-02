@@ -10,7 +10,7 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 
 ## Alternatives
 - Port constants and catalogue per ticket (only the keys each route uses). Rejected: 1021 constant lines and about 1500 lang lines are shared by all modules; splitting them invites drift from legacy.
-- Not yet in this ticket (waiting for the owner's package decision): prettus repository base, Resource base, MediaManager, Role/Permission enums.
+- Not yet in this ticket (waiting for the owner's package decision): prettus repository base, MediaManager, legacy User model.
 
 ## Legacy sources read and where they went
 
@@ -22,12 +22,20 @@ Reading legacy `UserController` (T2) showed it calls global constants (`USERS_LI
 | `packages/marvel/config/constants.php` | 1-1021 (all) | `app/Support/constants.php` | same defines; loaded in `AppServiceProvider::register` (legacy: `ShopServiceProvider` line 230) |
 | `packages/marvel/config/shop.php` | 33-41, 58 | `config/shop.php` | keys the constants read |
 | `resources/lang/{ar,en}/message.php` | all (702 / 791) | `lang/{ar,en}/message.php` | byte-identical (`cmp`) |
+| `packages/marvel/src/Enums/Role.php` | 1-19 | `app/Enums/Role.php` | namespace swap only |
+| `packages/marvel/src/Enums/Permission.php` | 1-525 | `app/Enums/Permission.php` | namespace swap only |
+| `app/Enums/UserType.php` | 1-14 | `app/Enums/UserType.php` | same file |
+| `packages/marvel/src/Http/Resources/Resource.php` | 1-21 | `app/Http/Resources/Resource.php` | namespace swap only |
+| `packages/marvel/src/Http/Resources/RoleResource.php` | 1-26 | `app/Http/Resources/RoleResource.php` | namespace swap only |
+| `packages/marvel/src/Http/Resources/PermissionResource.php` | 1-26 | `app/Http/Resources/PermissionResource.php` | namespace swap only |
 
 ## Deviations
 - S1: `MarvelException` no longer implements the GraphQL `RendersErrorsExtensions` interface (no GraphQL here). Methods kept.
 - S2: Handler: the `GuestSessionRejection` branch and the additive guest `code` key are not ported; they belong to the guest module.
 - S3: `phpstan.neon` ignores three legacy-shaped findings in the Handler.
 - S4: Pint style changes only (use ordering, spacing).
+- S5: `bensampo/laravel-enum` kept for enum parity: legacy pins 6.6.4 (`packages/marvel/composer.json:27`); installed 6.14.1, the newest 6.x, which supports Laravel 13. The three enums extend `BenSampo\Enum\Enum` exactly as legacy.
+- S6: `phpstan.neon` ignores legacy-shaped `property.notFound` / `method.notFound` findings under `app/Http/Resources/` (JsonResource magic accessors).
 
 ## Test types
-Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded. Policy mapping of spatie exceptions is inside the Handler cases.
+Feature (HTTP through routes that throw each exception type: 19 cases), localization (ar/en), constants loaded, enum values and resource shape (6 cases). Policy mapping of spatie exceptions is inside the Handler cases.

@@ -25,3 +25,9 @@ parameters:
                 - return.type
                 - nullCoalesce.offset
             path: app/Exceptions/Handler.php
+        # Legacy JsonResource subclasses read model attributes through magic properties.
+        -
+            identifiers:
+                - property.notFound
+                - method.notFound
+            path: app/Http/Resources/*
