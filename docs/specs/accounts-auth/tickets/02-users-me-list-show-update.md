@@ -1,6 +1,6 @@
 # T2: Users — current user and user list/show/update (issue #7)
 
-Status: draft, docs only. Code starts after the T1b shared kernel merges and the package answers land (prettus A/B, then bensampo, then one-time-passwords).
+Status: implemented (PR closes #7). T1b and T1c merged first.
 
 ## What
 Four routes behaving exactly as legacy:
@@ -58,3 +58,27 @@ First ticket that serves real account data. Everything else in the accounts modu
 - Unit: UserResource field shape incl. media URL and flattened `role` on `me()`.
 - Integration: media upload through update with faked storage.
 - Parity gate: routes file diff vs the table above; line-by-line check vs the legacy ranges listed, recorded here before the PR.
+
+## Implemented
+
+| Legacy | New file | Result |
+|---|---|---|
+| `UserController` 66-86, 121-190, 242-254, 280-298, 352-368 | `Modules/Users/app/Http/Controllers/UserController.php` | constructor keeps only the view-users / edit-user middleware lines for these routes; bodies copied; OA annotation blocks kept on show/update/me |
+| `CoreController` 1-12 | `app/Http/Controllers/CoreController.php` | namespace swap |
+| `UserRepository` 20-54, 76-100, 127-136 | `Modules/Users/app/Repositories/UserRepository.php` | thin Repository (ADR 0024); `boot()`/RequestCriteria/`$fieldSearchable` dropped |
+| `UserResource` 1-33 | `Modules/Users/app/Http/Resources/UserResource.php` | namespace + imports only |
+| `UserUpdateRequest` 1-43 | `Modules/Users/app/Http/Requests/UserUpdateRequest.php` | namespace swap + Pint |
+| `Routes.php` 137, 149, 391 | `Modules/Users/routes/api.php` | `/api/v1`, auth:sanctum, throttle:admin, lang |
+| `ShopServiceProvider` 124-125 | `bootstrap/app.php` | `role` and `permission` middleware aliases |
+
+Deviations:
+- S15: route names carry the module scaffold prefix `api.` (legacy had none). URLs, methods and middleware are identical.
+- S16: `UserController` skips `WalletsTrait`/`UsersTrait` and the other methods until their tickets.
+- S17: `phpstan.neon` ignores for the Resource magic properties in modules and the write-only `$applicationIsValid`.
+- Legacy quirk pinned: `UserUpdateRequest` reads `route('id')` but the param is `{user}`, so the unique-email rule never ignores the user's own row (own email fails 422).
+
+Tests: `tests/Feature/Users/UsersRoutesTest.php` (feature, validation, policy/permission, database): 401/403/404/422 per route, filters, search, limit clamp, ordering allowlist, pagination keys, super-admin-or-self, address upsert.
+
+Line-by-line check: index/show/update/me bodies diffed against the legacy file after copy; only namespaces, imports and Pint style differ.
+
+User model parity checklist: no new relations needed (`profile` is not touched by `updateUser`).

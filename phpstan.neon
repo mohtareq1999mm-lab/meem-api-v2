@@ -14,14 +14,6 @@ parameters:
         -
             identifier: function.alreadyNarrowedType
             path: app/Http/Middleware/CheckLangMiddleware.php
-        # Used by the controllers of the module tickets (not yet merged).
-        -
-            identifier: trait.unused
-            path: app/Traits/ApiResponse.php
-        # Used by the controllers of the module tickets (not yet merged).
-        -
-            identifier: trait.unused
-            path: app/Traits/MediaManager.php
         # Legacy Handler kept line for line (docblock types, return type, null-coalesce).
         -
             identifiers:
@@ -34,7 +26,9 @@ parameters:
             identifiers:
                 - property.notFound
                 - method.notFound
-            path: app/Http/Resources/*
+            paths:
+                - app/Http/Resources/*
+                - Modules/*/app/Http/Resources/*
         # Parity port: legacy notification calls env() in toMail and keeps a redundant ?? .
         -
             identifiers:
@@ -48,3 +42,7 @@ parameters:
                 - function.alreadyNarrowedType
                 - property.notFound
             path: Modules/Users/app/Models/User.php
+        # Parity port: legacy controller stores the (always true) license check result and never reads it.
+        -
+            identifier: property.onlyWritten
+            path: Modules/Users/app/Http/Controllers/UserController.php
