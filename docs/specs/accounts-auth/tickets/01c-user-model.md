@@ -1,4 +1,4 @@
-# T1c: User model (accounts relations only)
+# T1c: User model, accounts relations only (issue #21)
 
 Owner decision 2026-12-03 (option أ): port the legacy User model with accounts relations only. Each later module ticket adds its own relations and ticks the checklist below. Blocks T2-T12.
 
