@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Users\Http\Controllers\AddressController;
 use Modules\Users\Http\Controllers\UserController;
 
 /*
@@ -20,4 +21,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::patch('users/block-user', [UserController::class, 'banUser']);
     Route::patch('users/unblock-user', [UserController::class, 'activeUser']);
     Route::apiResource('users', UserController::class)->except(['store', 'destroy']);
+});
+
+// T4 (legacy Routes.php 109, 114): addresses, auth:sanctum + lang, throttle:authenticated per resource.
+Route::prefix('v1')->middleware(['auth:sanctum', 'lang'])->group(function () {
+    Route::apiResource('address', AddressController::class)->middleware('throttle:authenticated');
 });
