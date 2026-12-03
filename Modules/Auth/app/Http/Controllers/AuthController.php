@@ -2,20 +2,26 @@
 
 namespace Modules\Auth\Http\Controllers;
 
+use App\Exceptions\MarvelException;
 use App\Http\Controllers\CoreController;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Modules\Auth\Contracts\PostAuthentication;
+use Modules\Auth\Http\Requests\ChangePasswordRequest;
 use Modules\Auth\Http\Requests\UserAuthEmailAndPasswordRequest;
 use Modules\Auth\Http\Requests\UserCreateRequest;
 use Modules\Users\Models\User;
 use Modules\Users\Repositories\UserRepository;
 
 // Parity port of the authentication methods of Marvel\Http\Controllers\UserController:
-// token (legacy lines 490-523), logout (637-650), register (685-740).
-// Other auth methods land with their tickets (T7 admin login, T8 password reset, T9 OTP, T10 social).
+// token (legacy lines 490-523), logout (637-650), register (685-740), forgetPassword (809-833),
+// verifyForgetPasswordToken (834-855), checkResetToken (857-878), resetPassword (881-937),
+// changePassword (942-965) and the shared auth-verify lockout helpers (1111-1140).
+// Other auth methods land with their tickets (T7 admin login, T9 OTP, T10 social).
 //
 // Deviation (ADR 0029): legacy calls App\Services\Customer\PostAuthenticationService directly. v2 calls the
 // PostAuthentication contract instead, because the Cart and Currency modules do not exist yet.
@@ -130,5 +136,174 @@ class AuthController extends CoreController
 
             return $this->apiResponse(SOMETHING_WENT_WRONG, 500, false);
         }
+    }
+
+    public function forgetPassword(Request $request)
+    {
+        $user = $this->repository->where('email', $request->email)->get();
+        if (count($user) < 1) {
+            return $this->apiResponse(CHECK_INBOX_FOR_PASSWORD_RESET_EMAIL, 200);
+        }
+
+        $plainTextToken = random_int(100000, 999999);
+        DB::table('password_resets')->updateOrInsert(
+            ['email' => $request->email],
+            [
+                'token' => Hash::make((string) $plainTextToken),
+                'created_at' => Carbon::now(),
+            ]
+        );
+
+        if ($this->repository->sendResetEmail($request->email, (string) $plainTextToken)) {
+            return $this->apiResponse(CHECK_INBOX_FOR_PASSWORD_RESET_EMAIL, 200);
+        } else {
+            return $this->apiResponse(SOMETHING_WENT_WRONG, 500);
+        }
+    }
+
+    public function verifyForgetPasswordToken(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'otp' => 'required|string',
+        ]);
+
+        $lockoutKey = $this->authVerifyLockoutKey('pwd_verify', (string) $request->email);
+        if ($this->isAuthVerifyLockedOut($lockoutKey)) {
+            return $this->authVerifyLockoutResponse();
+        }
+
+        if ($this->checkResetToken($request)) {
+            $this->clearAuthVerifyFailures($lockoutKey);
+
+            return $this->apiResponse(TOKEN_IS_VALID, 200, true);
+        }
+
+        $this->recordAuthVerifyFailure($lockoutKey);
+
+        return $this->apiResponse(INVALID_TOKEN, 400, false);
+    }
+
+    private function checkResetToken(Request $request): bool
+    {
+        $tokenData = DB::table('password_resets')
+            ->where('email', $request->email)
+            ->first();
+
+        if (! $tokenData) {
+            return false;
+        }
+
+        if (! Hash::check($request->otp, $tokenData->token)) {
+            return false;
+        }
+
+        if (
+            Carbon::parse($tokenData->created_at)
+                ->addMinutes(config('auth.passwords.users.expire', 60))
+                ->isPast()
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'password' => 'required|string|min:8|max:50|confirmed',
+            'password_confirmation' => ['required', 'string', 'min:8', 'max:50'],
+            'email' => 'email|required',
+            'otp' => 'required|string',
+        ]);
+
+        try {
+            $lockoutKey = $this->authVerifyLockoutKey('pwd_reset', (string) $request->email);
+            if ($this->isAuthVerifyLockedOut($lockoutKey)) {
+                return $this->authVerifyLockoutResponse();
+            }
+
+            return DB::transaction(function () use ($request, $lockoutKey) {
+                if (! $this->checkResetToken($request)) {
+                    $this->recordAuthVerifyFailure($lockoutKey);
+
+                    return $this->apiResponse(INVALID_TOKEN, 400, false);
+                }
+
+                $user = $this->repository->where('email', $request->email)->first();
+                $user->password = Hash::make($request->password);
+                $user->save();
+
+                $user->tokens()->delete();
+
+                DB::table('password_resets')->where('email', $user->email)->delete();
+
+                $this->clearAuthVerifyFailures($lockoutKey);
+
+                return $this->apiResponse(PASSWORD_RESET_SUCCESSFUL, 200, true);
+            });
+        } catch (\Exception $th) {
+            return $this->apiResponse(SOMETHING_WENT_WRONG, 500, false);
+        }
+    }
+
+    public function changePassword(ChangePasswordRequest $request)
+    {
+        try {
+            $user = $request->user();
+            if (Hash::check($request->oldPassword, $user->password)) {
+                $user->password = Hash::make($request->newPassword);
+                $user->save();
+                $user->tokens()->delete();
+
+                return $this->apiResponse(PASSWORD_RESET_SUCCESSFUL, 200, true);
+            } else {
+                return $this->apiResponse(OLD_PASSWORD_INCORRECT, 400, false);
+            }
+        } catch (\Exception $th) {
+            throw new MarvelException(SOMETHING_WENT_WRONG);
+        }
+    }
+
+    /**
+     * Per-identity failed-attempt counter for the token/OTP verification flows
+     * (legacy lines 1105-1140). This complements (never replaces) the
+     * IP-based `throttle:otp` / `throttle:sensitive` route middleware.
+     */
+    private const AUTH_VERIFY_MAX_ATTEMPTS = 5;
+
+    private const AUTH_VERIFY_LOCKOUT_MINUTES = 15;
+
+    private function authVerifyLockoutKey(string $kind, string $value): string
+    {
+        return 'auth_verify_fail_'.$kind.'_'.sha1(strtolower(trim($value)));
+    }
+
+    private function isAuthVerifyLockedOut(string $key): bool
+    {
+        return (int) Cache::get($key, 0) >= self::AUTH_VERIFY_MAX_ATTEMPTS;
+    }
+
+    private function recordAuthVerifyFailure(string $key): void
+    {
+        Cache::put($key, (int) Cache::get($key, 0) + 1, now()->addMinutes(self::AUTH_VERIFY_LOCKOUT_MINUTES));
+    }
+
+    private function clearAuthVerifyFailures(string $key): void
+    {
+        Cache::forget($key);
+    }
+
+    private function authVerifyLockoutResponse()
+    {
+        // Follows the ApiResponse envelope (status included) so strict
+        // clients keep working; message key matches the route rate-limiters.
+        return response()->json([
+            'status' => 429,
+            'success' => false,
+            'message' => __('message.too_many_requests'),
+            'data' => null,
+        ], 429);
     }
 }

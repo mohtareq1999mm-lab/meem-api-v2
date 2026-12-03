@@ -3,6 +3,7 @@
 namespace Modules\Users\Repositories;
 
 use App\Exceptions\MarvelException;
+use App\Jobs\SendPasswordResetEmailJob;
 use App\Repositories\Repository;
 use App\Traits\MediaManager;
 use Illuminate\Support\Facades\Hash;
@@ -11,7 +12,7 @@ use Modules\Users\Models\Address;
 use Modules\Users\Models\User;
 use Spatie\Permission\Models\Role;
 
-// Parity port of Marvel\Database\Repositories\UserRepository (legacy lines 20-54 header, 76-100 updateUser, 127-136 checkIfApplicationIsValid).
+// Parity port of Marvel\Database\Repositories\UserRepository (legacy lines 20-54 header, 76-100 updateUser, 102-110 sendResetEmail, 127-136 checkIfApplicationIsValid).
 // addUserWithRole: legacy 138-160 (the prettus ValidatorException catch is dropped, the thin repository never throws it).
 // ADR 0024: prettus base replaced by the thin Repository; boot()/RequestCriteria/$fieldSearchable dropped (the controller applies search itself).
 class UserRepository extends Repository
@@ -85,5 +86,16 @@ class UserRepository extends Repository
         }
 
         return $user;
+    }
+
+    public function sendResetEmail(string $email, string $token): bool
+    {
+        try {
+            SendPasswordResetEmailJob::dispatch($email, $token);
+
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
     }
 }
