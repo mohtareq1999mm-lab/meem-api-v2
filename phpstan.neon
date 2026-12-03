@@ -70,3 +70,12 @@ parameters:
         -
             identifier: property.notFound
             path: Modules/Auth/app/Services/NullPostAuthentication.php
+        # Parity port: legacy never installs the MessageBird SDK (it is in no composer.json), so this gateway is
+        # dead code in legacy too; the container falls back to LocalGateway/FailingGateway. Ported line for line.
+        -
+            identifier: class.notFound
+            path: app/Otp/Gateways/MessagebirdGateway.php
+        # Parity port: legacy StaticBypass guards `method_exists(app(), 'environment')`, which is always true here.
+        -
+            identifier: function.alreadyNarrowedType
+            path: app/Otp/StaticBypass.php
