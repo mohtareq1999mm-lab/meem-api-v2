@@ -32,6 +32,7 @@ implemented in the parity port. **STRUCTURAL** = not a legacy behavior change
 | 0020 | Audit log on spatie/laravel-activitylog + redaction, retention job, triggers, super-admin read | PARTLY PARITY — legacy already exposes logs/activity; redaction, retention job, MySQL triggers and super-admin-only read are DEFERRED |
 | 0021 | Response envelope {success, message, data, errors, code} | DEFERRED — parity keeps the legacy response shape |
 | 0022 | /api/v1; lang header then profile then Arabic; named limiters + CI check | PARTLY PARITY — /api/v1 and named limiters are legacy (parity); the language fallback order change is DEFERRED (legacy lang middleware ported as-is) |
+| 0027 | Role display names translated (spatie/laravel-translatable + codezero/laravel-unique-translation) | PARITY — legacy stores `roles.display_name` as translations and validates them with the same rule |
 
 Not owner decisions, kept as before: Laravel 13 / PHP 8.5, MySQL 8.4, nwidart
 modules, Pest, CI, Docker, monitoring stack, database design priority,

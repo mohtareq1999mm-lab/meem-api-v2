@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Modules\Access\Database\Seeders\PermissionSeeder;
 use Modules\Users\Models\User;
 
 class DatabaseSeeder extends Seeder
@@ -15,6 +16,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Parity port of legacy database/seeders/DatabaseSeeder.php lines 22-28: the
+        // permission and role baseline runs first. The other legacy baseline seeders
+        // (settings, payment gateways, currencies) belong to modules that do not exist yet.
+        $this->call([
+            PermissionSeeder::class,
+        ]);
+
         // User::factory(10)->create();
 
         User::factory()->create([

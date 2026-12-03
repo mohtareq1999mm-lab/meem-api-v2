@@ -42,6 +42,19 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Parity port of legacy packages/marvel/config/auth.php lines 44-51.
+        // The `api` guard is the guard spatie/laravel-permission resolves roles and
+        // permissions against (roles.guard_name = 'api', User::$guard_name = 'api').
+        // It is also what Role::users() uses to find the user model, so it must exist.
+        'api' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
     ],
 
     /*
