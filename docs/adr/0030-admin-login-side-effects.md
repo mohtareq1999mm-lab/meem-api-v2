@@ -1,6 +1,8 @@
 # 0030: Admin login keeps the legacy event, listener and notification, with stubbed delivery
 
-Date: 2026-12-03. Decided by the owner for ticket T7 (option أ, relayed through main).
+Date: 2026-12-03. Decided for ticket T7 (option أ, relayed through main). The owner delegated the T7/T9/T10
+package and structure choices on 2026-12-03 ("always look at the original project's files and choose the best"),
+so the legacy files are the deciding source and this ADR records what they show.
 
 Decision: `POST /api/v1/admin-login` ports the legacy side effects exactly: `App\Events\AdminLoggedIn` is
 dispatched with the admin, the client IP and the user agent, `App\Listeners\SendAdminLoginNotification` sends
