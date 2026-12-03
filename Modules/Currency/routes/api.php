@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Currency\Http\Controllers\CurrencyController;
+use Modules\Currency\Http\Controllers\CurrencyRateController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 250-254 (currencies), served under
@@ -14,7 +15,7 @@ use Modules\Currency\Http\Controllers\CurrencyController;
  * the legacy file. Route names stay unprefixed (`currencies.show`, ...) because
  * CurrencyResource switches the name field shape on the route name.
  *
- * Currency rates (legacy lines 256-257) land in C2.
+ * Currency rates are the parity port of legacy lines 256-257.
  */
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     // ======================== currencies ========================/
@@ -22,4 +23,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::post('currencies/{id}/set-catalog', [CurrencyController::class, 'setCatalog'])->whereNumber('id')->middleware('permission:set-catalog-currency');
     Route::patch('currencies/{id}/rate-mode', [CurrencyController::class, 'setRateMode'])->whereNumber('id')->middleware('permission:'.Permission::UPDATE_CURRENCY);
     Route::apiResource('currencies', CurrencyController::class)->whereNumber('currency')->middleware('permission:view-currencies|create-currency|update-currency|delete-currency');
+
+    // ======================== currency rates ========================/
+    Route::apiResource('currency-rates', CurrencyRateController::class)->whereNumber('currency_rate')->middleware('permission:view-exchange-rates|create-exchange-rate|update-exchange-rate|delete-exchange-rate');
 });
