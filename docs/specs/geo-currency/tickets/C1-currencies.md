@@ -1,0 +1,56 @@
+# C1: Currencies (8 routes)
+
+Status: planned. Legacy sources inventoried 2026-12-03; port not started.
+
+## What
+
+`apiResource('currencies')` (5 routes) plus `POST currencies/{id}/set-base`, `POST currencies/{id}/set-catalog`, `PATCH currencies/{id}/rate-mode`, under `/api/v1` inside the legacy admin group (`auth:sanctum`, `throttle:admin`, `lang`).
+
+Unlike geo, the legacy currency stack lives in the application tree, not in `packages/marvel`:
+
+| Legacy | Lines | Notes |
+|---|---|---|
+| `app/Models/Currency.php` | 93 | soft deletes, translatable name/symbol/country_name, base/catalog flags, rate mode |
+| `app/Models/CurrencyRate.php` | 35 | per-pair rates with provenance |
+| `app/Services/Currency/CurrencyService.php` | 554 | store/update/delete, set base, set catalog, set rate mode |
+| `app/Services/Currency/CurrencyConversionService.php` | 69 | conversion between currencies |
+| `app/Services/Currency/CurrencyRateService.php` | 131 | rate lookup and storage |
+| `app/Services/Currency/ExchangeRateSyncService.php` | 320 | provider sync |
+| `app/Services/Currency/UserCurrencyPreferenceService.php` | 96 | per-user preference |
+| `app/Services/Currency/Providers/FrankfurterProvider.php` | 230 | plain HTTP against `config('currency.*')` |
+| `app/Exceptions/Currency*.php`, `ExchangeRate*.php` | 7 files | mapped to 409/422 by the controller |
+| `app/Enums/RateMode.php`, `RateSource.php` | | rate mode and provenance |
+| `app/Http/Requests/Currency/*` | 5 files | store/update/rate-mode/rate store+update |
+| `packages/marvel/src/Http/Resources/Currency/*` | 3 files | CurrencyResource, CurrencyRateResource, CurrencyCollection |
+| `packages/marvel/database/migrations/2026_08_10_000002_create_currencies_table.php` | | currencies table |
+| `packages/marvel/database/migrations/2026_08_10_000003_create_currency_rates_table.php` | | currency_rates table |
+
+## Open dependency: three migrations touch the `orders` table
+
+These legacy migrations add currency columns to tables v2 does not have yet (orders arrive in a much later module):
+
+- `2026_08_10_000004_add_currency_columns_to_orders_table.php`
+- `2026_08_11_000001_add_catalog_currency_code_to_orders_table.php`
+- `2026_08_11_000003_add_currency_snapshot_columns_to_order_products_table.php`
+- `2026_09_22_000001_add_legacy_currency_status_to_orders_table.php`
+
+Also `2026_09_08_000004` and `2026_09_08_000005` add rate-sync and provenance columns to `currencies` / `currency_rates`, which is fine now.
+
+Decision put to the owner (asked through the main agent 2026-12-03 1:12 PM):
+
+- **أ. Port the currencies and currency_rates migrations now, defer the four orders-table migrations to the orders module (agent pick).** C1 and C2 stay self-contained and green; the orders module replays those four migrations against its own table when it lands.
+- ب. Port all currency migrations now, creating a minimal `orders`/`order_products` table just to hold the columns. Fast to write, but it invents order schema outside the orders module and the orders port would then have to reconcile it.
+- ج. Hold the whole currency module until the orders module is ported. Keeps ordering strict, but blocks 13 routes and the checkout pricing layer behind a much larger module.
+
+## Quirks to pin (from the controller read)
+
+- `index` clamps `limit` to 1..100, sorts by `sort_order` then `code`, and returns a hand-built pagination envelope (`data`, `page`, `current_page`, `from`, `to`, `last_page`, `path`, `per_page`, `total`, `next_page_url`, `prev_page_url`, `last_page_url`, `first_page_url`) inside `data`, not the framework's.
+- `show`, `update`, `destroy`, `setBase`, `setCatalog`, `setRateMode` all use `withTrashed()`, so a soft-deleted currency is still reachable by id.
+- `store` answers 200, not 201.
+- `destroy` maps `CurrencyInUseException` to 409 with one of two distinct notices (base currency vs in use).
+- `setBase` maps inactive → 422 `CURRENCY_INACTIVE`, missing rate → 422 `EXCHANGE_RATE_NOT_FOUND`, in-use → 409.
+- `setRateMode` collapses four exception types into one 422 `EXCHANGE_RATE_NOT_FOUND`.
+
+## Next step
+
+Port in this order: enums + exceptions + models + the two safe migrations, then `CurrencyService` + `CurrencyConversionService` + `CurrencyRateService`, then requests/resources/controller, then tests.
