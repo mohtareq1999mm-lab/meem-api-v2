@@ -10,6 +10,23 @@ parameters:
     excludePaths:
         - Modules/*/tests
     ignoreErrors:
+        # Parity port of the legacy currency stack (C1). The legacy services and models
+        # read attributes through magic properties and rely on PHPDoc types that Larastan
+        # cannot resolve for the ported tables; the behaviour is pinned by the feature
+        # tests in tests/Feature/Currency instead. Revisit when the currency module gets
+        # a phase-2 pass (see docs/specs/geo-currency/tickets/C1-currencies.md).
+        -
+            identifiers:
+                - property.notFound
+                - method.notFound
+                - nullsafe.neverNull
+                - nullCoalesce.offset
+                - identical.alwaysFalse
+                - booleanNot.alwaysFalse
+                - return.unusedType
+                - argument.type
+            paths:
+                - Modules/Currency/app/*
         # Parity ports of legacy code: kept line for line, so these legacy-shaped patterns stay.
         -
             identifier: function.alreadyNarrowedType

@@ -3,5 +3,6 @@
     "Auth": true,
     "Access": true,
     "Audit": true,
-    "Geo": true
+    "Geo": true,
+    "Currency": true
 }

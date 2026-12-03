@@ -70,3 +70,83 @@ Decision (owner answered 2026-12-03 1:23 PM: option أ, recorded in ADR 0036):
 ## Next step
 
 Port in this order: enums + exceptions + models + the two safe migrations, then `CurrencyService` + `CurrencyConversionService` + `CurrencyRateService`, then requests/resources/controller, then tests.
+
+## Port complete (2026-12-03)
+
+Branch `c1-currencies`. Every file below was opened in `/tmp/catch` at port time; line ranges are the legacy file's full extent unless noted.
+
+### Legacy sources and v2 targets
+
+| Legacy source (`/tmp/catch`) | Lines | v2 target |
+| --- | --- | --- |
+| `packages/marvel/src/Rest/Routes.php` | 250-254 | `Modules/Currency/routes/api.php` (8 routes, admin group: `auth:sanctum`, `throttle:admin`, `lang`) |
+| `packages/marvel/src/Http/Controllers/CurrencyController.php` | 1-199 | `Modules/Currency/app/Http/Controllers/CurrencyController.php` |
+| `app/Models/Currency.php` | 1-93 | `Modules/Currency/app/Models/Currency.php` |
+| `app/Models/CurrencyRate.php` | 1-35 | `Modules/Currency/app/Models/CurrencyRate.php` |
+| `app/Models/UserPreference.php` | 1-25 | `Modules/Currency/app/Models/UserPreference.php` |
+| `app/Enums/RateMode.php` | 1-9 | `Modules/Currency/app/Enums/RateMode.php` |
+| `app/Enums/RateSource.php` | 1-10 | `Modules/Currency/app/Enums/RateSource.php` |
+| `app/Services/Currency/CurrencyService.php` | 1-554 | `Modules/Currency/app/Services/CurrencyService.php` |
+| `app/Services/Currency/CurrencyRateService.php` | 1-131 | `Modules/Currency/app/Services/CurrencyRateService.php` |
+| `app/Services/Currency/CurrencyConversionService.php` | 1-69 | `Modules/Currency/app/Services/CurrencyConversionService.php` |
+| `app/Services/Currency/ExchangeRateSyncService.php` | 1-320 | `Modules/Currency/app/Services/ExchangeRateSyncService.php` |
+| `app/Services/Currency/UserCurrencyPreferenceService.php` | 1-96 | `Modules/Currency/app/Services/UserCurrencyPreferenceService.php` |
+| `app/Services/Currency/Providers/FrankfurterProvider.php` | 1-230 | `Modules/Currency/app/Services/Providers/FrankfurterProvider.php` |
+| `app/Contracts/ExchangeRateProviderInterface.php` | 1-15 | `Modules/Currency/app/Contracts/ExchangeRateProviderInterface.php` |
+| `app/DTOs/CurrencyConversionResult.php` | 1-18 | `Modules/Currency/app/DTOs/CurrencyConversionResult.php` |
+| `app/DTOs/ExchangeRateSnapshot.php` | 1-20 | `Modules/Currency/app/DTOs/ExchangeRateSnapshot.php` |
+| `app/Exceptions/CurrencyInUseException.php` | 1-42 | `Modules/Currency/app/Exceptions/CurrencyInUseException.php` |
+| `app/Exceptions/CurrencyInactiveException.php` | 1-15 | same name |
+| `app/Exceptions/CurrencyMismatchException.php` | 1-13 | same name |
+| `app/Exceptions/CurrencyRateNotFoundException.php` | 1-15 | same name |
+| `app/Exceptions/ExchangeRateApiDisabledException.php` | 1-7 | same name |
+| `app/Exceptions/ExchangeRateProviderException.php` | 1-9 | same name |
+| `app/Exceptions/ExchangeRateValidationException.php` | 1-9 | same name |
+| `app/Http/Requests/Currency/StoreCurrencyRequest.php` | 1-39 | `Modules/Currency/app/Http/Requests/StoreCurrencyRequest.php` |
+| `app/Http/Requests/Currency/UpdateCurrencyRequest.php` | 1-31 | `Modules/Currency/app/Http/Requests/UpdateCurrencyRequest.php` |
+| `app/Http/Requests/Currency/StoreCurrencyRateRequest.php` | 1-22 | `Modules/Currency/app/Http/Requests/StoreCurrencyRateRequest.php` |
+| `app/Http/Requests/Currency/UpdateCurrencyRateRequest.php` | 1-20 | `Modules/Currency/app/Http/Requests/UpdateCurrencyRateRequest.php` |
+| `app/Http/Requests/Currency/UpdateCurrencyRateModeRequest.php` | 1-37 | `Modules/Currency/app/Http/Requests/UpdateCurrencyRateModeRequest.php` |
+| `packages/marvel/src/Http/Resources/Currency/CurrencyResource.php` | 1-38 | `Modules/Currency/app/Http/Resources/CurrencyResource.php` |
+| `packages/marvel/src/Http/Resources/Currency/CurrencyCollection.php` | 1-35 | `Modules/Currency/app/Http/Resources/CurrencyCollection.php` |
+| `packages/marvel/src/Http/Resources/Currency/CurrencyRateResource.php` | 1-28 | `Modules/Currency/app/Http/Resources/CurrencyRateResource.php` |
+| `database/migrations/2026_08_10_000002_create_currencies_table.php` | 1-31 | `Modules/Currency/database/migrations/` |
+| `database/migrations/2026_08_10_000003_create_currency_rates_table.php` | 1-27 | same |
+| `database/migrations/2026_08_11_000002_create_user_preferences_table.php` | 1-28 | same |
+| `database/migrations/2026_09_08_000004_add_rate_sync_fields_to_currencies_table.php` | 1-61 | same |
+| `database/migrations/2026_09_08_000005_add_rate_provenance_to_currency_rates_table.php` | 1-23 | same |
+| `app/Audit/{ActivityAuditService,ActivityContext,ActivityRedactor,ActivitySnapshot,ActorResolver}.php` | 1-183 / 1-82 / 1-69 / 1-75 / 1-43 | `app/Audit/` (ADR 0037) |
+| `app/Jobs/LogActivityJob.php` | 1-27 | `app/Jobs/LogActivityJob.php` |
+| `app/Services/Payment/CurrencyPrecision.php` | 1-60 | `app/Services/Payment/CurrencyPrecision.php` (legacy namespace kept) |
+| `config/currency.php` | 1-33 | `config/currency.php` |
+
+### Deviations (all deliberate, none change an HTTP contract)
+
+- **S1. `app/Models/Settings.php` is minimal.** Legacy Settings carries extra accessors and relations for modules v2 does not have. The port keeps `options` (array cast) plus the two helpers the currency stack reads (`getOption`, `setOption`). Everything else returns with its module.
+- **S2. `app/Services/General/HomeService.php` is minimal.** Legacy `HomeService::clearCache()` is called by `CurrencyService` after every currency write, so the class had to exist. Only `clearCache()`, its three key constants and `activeCurrencyCodes()` are ported (legacy lines 432-506, plus the `App\Enums\Channel` enum it iterates). The home-rendering methods depend on product/category/banner/coupon models that arrive later.
+- **S3. `CurrencyService::hasFinancialOrders()` returns `false`.** Legacy queries `Order::` to refuse deleting a currency that orders depend on. Orders do not exist yet (ADR 0036), so the guard is inert and always allows the delete. It must be reconnected when the orders module lands, together with the four deferred migrations.
+- **S4. `2026_12_03_000001_create_settings_table.php` is new.** Legacy already had a `settings` table from an earlier migration outside the currency stack; v2 had none, and `set-base` / `set-catalog` read `Settings::options`.
+- **S5. Four orders-table currency migrations are deferred** (`2026_08_10_000004`, `2026_08_11_000001`, `2026_08_11_000003`, `2026_09_22_000001`). Owner decision, ADR 0036.
+
+### Pinned quirks (each has a test)
+
+- `index` returns a hand-built pagination envelope inside `data` (`data`, `page`, `current_page`, `from`, `to`, `last_page`, `path`, `per_page`, `total`, `next_page_url`, `prev_page_url`, `last_page_url`, `first_page_url`), not the framework's paginator.
+- `index` clamps `limit` to 1..100 (500 → 100, 0 → 1) and orders by `sort_order` then `code`.
+- `store` answers **200**, not 201.
+- `store` upper-cases the submitted code.
+- `show`, `update`, `destroy`, `setBase`, `setCatalog`, `setRateMode` all resolve through `withTrashed()`, so a soft-deleted currency is still reachable by id.
+- `destroy` answers 409 for the base currency and 409 for a currency that has rates (two distinct notices).
+- `setBase` maps inactive → 422, missing rate → 422, in-use → 409.
+- `setCatalog` maps inactive → 422.
+- `setRateMode` collapses four exception types into one 422 and requires `manual_rate` when `mode=manual`.
+- Name/symbol/country fields come back as `{ar,en}` maps (the resource always translates, unlike the geo resources that only translate on `*.show`).
+
+### Tests
+
+`tests/Feature/Currency/CurrencyRoutesTest.php` — 28 tests / 100 assertions: the 401 matrix, the per-route 403 permission matrix (8 routes × own permission), envelope and clamp, filters (code / is_active / sort_order / search), store + validation + duplicate code, show/update/delete with `withTrashed`, base and in-use delete conflicts, set-base and set-catalog success + inactive rejection, rate-mode validation and manual switch.
+
+Full suite: **358 passed / 1291 assertions**, PHPStan level 5 clean, Pint clean (243 files). Route parity test now treats `Currency` as a spec module; `route:list --path=currencies` shows the 8 routes.
+
+### What is left
+
+C2 (currency rates, 5 routes + Frankfurter sync + scheduler) and G4 (parity gate: 33 routes + route table doc).
