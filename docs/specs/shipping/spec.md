@@ -1,6 +1,6 @@
 # Shipping / pricing module
 
-Status: in progress. Spec written 2026-12-03; owner answers in ADR 0038 (scope, settings, repository) and ADR 0040 (module boundary).
+Status: complete. S1 and S2 shipped 2026-12-03; owner answers in ADR 0038 (scope, settings, repository) and ADR 0040 (module boundary).
 
 ## Why this module comes next
 
