@@ -46,11 +46,13 @@ parameters:
             paths:
                 - app/Http/Resources/*
                 - Modules/*/app/Http/Resources/*
-        # Parity port: the shipping repository reads the legacy model's magic
-        # `governorate_id` attribute (the model keeps no @property docblock).
+        # Parity ports: the shipping repositories read legacy magic attributes
+        # (ShippingPrice::$governorate_id, Settings::$options, Governorate::$is_fast_shipping_enabled)
+        # because the legacy models keep no @property docblocks.
         -
             identifier: property.notFound
-            path: Modules/Shipping/app/Repositories/ShippingPriceRepository.php
+            paths:
+                - Modules/Shipping/app/Repositories/*
         # Parity port: legacy notification calls env() in toMail and keeps a redundant ?? .
         -
             identifiers:

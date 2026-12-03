@@ -3,8 +3,9 @@
 ## What
 
 `GET /fast-shipping/settings` and `PUT /fast-shipping/settings` — legacy
-`packages/marvel/src/Rest/Routes.php` lines 145-146. **No permission middleware** in the
-legacy file: any authenticated admin token reaches both.
+`packages/marvel/src/Rest/Routes.php` lines 145-146. The routes carry no middleware of their
+own; the controller gates `getSettings` on `view-fast-shipping` and `updateSettings` on
+`update-fast-shipping`, so both still need an authenticated admin plus the matching permission.
 
 ## Legacy sources (read 2026-12-03)
 
@@ -25,19 +26,23 @@ products module, recorded as a numbered deviation.
 ## Dependencies and deviations
 
 - Settings storage: reuses the v2 `App\Models\Settings` options JSON (owner answer, option أ).
-- The legacy repository imports the legacy `Product` model; the ported version must not.
-  Every method that reads products is deferred, not stubbed, so nothing invents product schema.
+- The legacy repository imports the legacy `Product` model; the ported version does not.
+  `areProductsFastEligible()` (needs `Product`) and `validateCheckout()` (needs cart items and
+  the checkout translations) are deferred to the products/checkout modules, recorded as
+  deviation S1 in this spec. Nothing stubs product schema.
 
-## Quirks to pin
+## Quirks pinned
 
-- Both routes are open to any authenticated admin (no permission middleware).
-- Defaults when the setting is missing: `enabled` false, `duration_minutes` 120, `fee` 0,
-  `start_hour` 08:00, `end_hour` 22:00.
-- The settings response is read through the same settings store the rest of the app uses, so
-  a write here is visible to the governorate fast-shipping toggle from G2.
+- Permission gating lives in the controller, not the routes: `view-fast-shipping` for the read, `update-fast-shipping` for the write.
+- Defaults when the setting is missing: `enabled` false, `duration_minutes` 120, `fee` 0, `start_hour` 08:00, `end_hour` 22:00. They are returned even when no `settings` row exists at all.
+- The payload is stored under the `fast_shipping` key inside the settings `options` bag, next to keys other modules write (the currency module keeps `base_currency_code` there).
+- **A partial PUT resets every key it omits back to the default**, because `updateSettings()` merges the payload over `defaults()` rather than over the stored values. Pinned by a test.
+- The read is cached for an hour under `fast_shipping_settings` and through the `HasCache` tag `fast_shipping_settings`; the write forgets both.
+- `updateSettings()` needs an existing `settings` row (`Settings::query()->first()` then `->options`), exactly like legacy; the read works without one.
 
 ## Tests
 
-`tests/Feature/Shipping/FastShippingSettingsTest.php`: 401 matrix, 200 for an admin without
-any shipping permission (pinning the missing middleware), defaults on an empty settings row,
-update round-trip, validation.
+`tests/Feature/Shipping/FastShippingSettingsTest.php` — 12 tests / 49 assertions: 401 matrix,
+the 403 matrix per permission plus the 200 passes, defaults with an empty settings row and
+with no row at all, a full update round-trip (including a foreign `options` key surviving),
+the partial-update reset quirk, and the validation matrix.
