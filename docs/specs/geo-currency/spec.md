@@ -1,6 +1,6 @@
 # Module 2: Geo + Currency
 
-Status: in progress. G1 shipped, G2-G4 and C1-C2 open.
+Status: complete. G1-G4 and C1-C2 shipped (33/33 routes, parity gate green).
 
 ## Why this module comes next
 
