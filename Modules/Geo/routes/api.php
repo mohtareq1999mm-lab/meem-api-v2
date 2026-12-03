@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
+use Modules\Geo\Http\Controllers\CityController;
 use Modules\Geo\Http\Controllers\CountryController;
 use Modules\Geo\Http\Controllers\GovernorateController;
 
@@ -27,4 +28,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::put('governorates/{id}/fast-shipping', [GovernorateController::class, 'toggleFastShipping'])->middleware(['auth:sanctum', 'permission:'.Permission::UPDATE_GOVERNORATE]);
     Route::get('governorates/{id}/cities', [GovernorateController::class, 'cities'])->middleware(['auth:sanctum', 'permission:'.Permission::VIEW_GOVERNORATE]);
     Route::apiResource('governorates', GovernorateController::class)->middleware('permission:view-governorate|create-governorate|update-governorate|delete-governorate');
+
+    // ======================== cities ========================/
+    Route::apiResource('cities', CityController::class)->middleware('permission:view-city|create-city|update-city|delete-city');
 });
