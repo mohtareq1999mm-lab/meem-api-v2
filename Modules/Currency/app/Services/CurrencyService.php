@@ -6,7 +6,6 @@ use App\Audit\ActivityAuditService;
 use App\Audit\ActivitySnapshot;
 use App\Enums\FrontendResource;
 use App\Models\Settings;
-use App\Services\General\HomeService;
 use App\Services\Payment\CurrencyPrecision;
 use App\Traits\HasCache;
 use Illuminate\Support\Facades\DB;
@@ -507,7 +506,9 @@ class CurrencyService
             $this->flushTag($tag);
         }
 
-        HomeService::clearCache();
+        // HomeService::clearCache() is not ported: the owner removed the home
+        // layer from the plan (ADR 0039). The tag flush above and forgetRateCache()
+        // cover every cache this module owns.
         $this->forgetRateCache();
     }
 
