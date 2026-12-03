@@ -28,6 +28,19 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Parity port of legacy packages/marvel/config/services.php lines 45-56 (the OTP gateway credentials).
+    'twilio' => [
+        'account_sid' => env('TWILIO_ACCOUNT_SID'),
+        'auth_token' => env('TWILIO_AUTH_TOKEN'),
+        'verification_sid' => env('TWILIO_VERIFICATION_SID'),
+        'from' => env('TWILIO_FROM_NUMBER'),
+    ],
+
+    'messagebird' => [
+        'api_key' => env('MESSAGEBIRD_API_KEY'),
+        'originator' => env('MESSAGEBIRD_ORIGINATOR'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

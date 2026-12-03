@@ -10,7 +10,10 @@ use Modules\Auth\Http\Controllers\AuthController;
  * - line 83 (logout) with `auth:sanctum` + `lang` (logout is not rate limited, as in legacy);
  * - lines 93-95 (forget-password, verify-forget-password-token, reset-password) inside the legacy
  *   `throttle:sensitive` + `lang` group (line 92);
- * - line 110 (change-password) with `auth:sanctum` + `lang` plus the per-route `throttle:sensitive`.
+ * - line 110 (change-password) and line 113 (update-contact) with `auth:sanctum` + `lang` plus the per-route
+ *   `throttle:sensitive`;
+ * - lines 105-106 (send-otp-code, otp-login) inside the legacy fail-closed `throttle.failclosed:otp` + `lang`
+ *   group (line 104).
  * Served under /api/v1; the module provider adds the /api prefix.
  */
 Route::prefix('v1')->middleware(['throttle:login', 'lang'])->group(function () {
@@ -23,6 +26,13 @@ Route::prefix('v1')->middleware(['throttle:login', 'lang'])->group(function () {
 Route::prefix('v1')->middleware(['auth:sanctum', 'lang'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:sensitive');
+    Route::post('/update-contact', [AuthController::class, 'updateContact'])->middleware('throttle:sensitive');
+});
+
+// OTP: unauthenticated, FAIL-CLOSED rate limiting (enforced even when global throttling is disabled).
+Route::prefix('v1')->middleware(['throttle.failclosed:otp', 'lang'])->group(function () {
+    Route::post('/send-otp-code', [AuthController::class, 'sendUserOtp']);
+    Route::post('/otp-login', [AuthController::class, 'otpLogin']);
 });
 
 // Password reset: unauthenticated, rate limited to protect against email bombing and account takeover.
