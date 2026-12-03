@@ -66,6 +66,11 @@ function normalizeMethod(string $method): string
 
 function actualAccountsRoutes(): array
 {
+    // Module 2 (Geo, then Currency) adds its own /api/v1 routes; this gate owns the
+    // 45 Accounts routes only. The Geo module's parity gate lives in its own spec
+    // (docs/specs/geo-currency/tickets/G4.md), so its routes are excluded here.
+    $otherSpecModules = ['Geo'];
+
     $routes = [];
 
     foreach (Route::getRoutes()->getRoutes() as $route) {
@@ -79,6 +84,10 @@ function actualAccountsRoutes(): array
 
         $action = $route->getActionName();
         $module = str_contains($action, '\\') ? explode('\\', $action)[1] : '?';
+
+        if (in_array($module, $otherSpecModules, true)) {
+            continue;
+        }
 
         $routes[] = [implode('|', $methods), $uri, $module];
     }

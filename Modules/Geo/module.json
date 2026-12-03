@@ -1,0 +1,11 @@
+{
+    "name": "Geo",
+    "alias": "geo",
+    "description": "Geo parity port module (countries, governorates, cities)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Geo\\Providers\\GeoServiceProvider"
+    ],
+    "files": []
+}

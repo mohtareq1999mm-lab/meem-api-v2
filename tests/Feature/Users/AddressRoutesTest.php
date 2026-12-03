@@ -1,10 +1,9 @@
 <?php
 
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
+use Modules\Geo\Models\Country;
+use Modules\Geo\Models\Governorate;
 use Modules\Users\Models\Address;
 use Modules\Users\Models\User;
 
@@ -69,15 +68,16 @@ it('validates creation', function (array $payload, string $field) {
     'long title' => [addrPayload(['title' => str_repeat('a', 256)]), 'title'],
 ]);
 
-it('validates governorate_id with exists:governorates once that table exists', function () {
+it('validates governorate_id against the real governorates table', function () {
     me();
-    Schema::create('governorates', function (Blueprint $t) {
-        $t->id();
-    });
-    DB::table('governorates')->insert(['id' => 5]);
+    $country = Country::create(['name' => ['en' => 'Egypt', 'ar' => 'مصر'], 'status' => true]);
+    $governorate = Governorate::create([
+        'country_id' => $country->id,
+        'name' => ['en' => 'Giza', 'ar' => 'الجيزة'],
+    ]);
 
     $this->postJson('/api/v1/address', addrPayload(['governorate_id' => 999]))->assertUnprocessable()->assertJsonValidationErrors('governorate_id');
-    $this->postJson('/api/v1/address', addrPayload(['governorate_id' => 5]))->assertCreated()->assertJsonPath('data.governorate_id', 5);
+    $this->postJson('/api/v1/address', addrPayload(['governorate_id' => $governorate->id]))->assertCreated()->assertJsonPath('data.governorate_id', $governorate->id);
     $this->postJson('/api/v1/address', addrPayload(['governorate_id' => null]))->assertCreated();
 });
 

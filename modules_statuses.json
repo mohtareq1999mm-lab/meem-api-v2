@@ -2,5 +2,6 @@
     "Users": true,
     "Auth": true,
     "Access": true,
-    "Audit": true
+    "Audit": true,
+    "Geo": true
 }
