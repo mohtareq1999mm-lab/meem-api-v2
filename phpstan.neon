@@ -57,3 +57,16 @@ parameters:
         -
             identifier: property.notFound
             path: Modules/Access/app/Http/Controllers/RoleAndPermissionController.php
+        # Parity port of the legacy UserController auth methods: the license check result is written and never
+        # read, magic columns (password) and the token's expires_at are read through magic properties, and the
+        # legacy `if ($token)` guard stays.
+        -
+            identifiers:
+                - property.onlyWritten
+                - property.notFound
+                - if.alwaysTrue
+            path: Modules/Auth/app/Http/Controllers/AuthController.php
+        # Parity port: the legacy eligibility rule reads the magic `type` and `is_active` columns.
+        -
+            identifier: property.notFound
+            path: Modules/Auth/app/Services/NullPostAuthentication.php
