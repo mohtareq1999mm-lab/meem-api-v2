@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Geo\Http\Controllers\CountryController;
+use Modules\Geo\Http\Controllers\GovernorateController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 223-226 (countries), served under
@@ -11,11 +12,19 @@ use Modules\Geo\Http\Controllers\CountryController;
  * CountryResource/GovernorateResource/CityResource switch the name field shape on
  * request()->routeIs('countries.show') and friends.
  *
- * Governorate and city routes (legacy lines 228-235) land in G2 and G3.
+ * Governorates: legacy lines 228-232 (G2). Cities: legacy lines 234-235 (G3).
  */
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     // ======================== countries ========================/
     Route::apiResource('countries', CountryController::class)->middleware('permission:view-country|create-country|update-country|delete-country');
     Route::get('countries/{id}/governorates', [CountryController::class, 'governorates'])->middleware(['auth:sanctum', 'permission:view-country']);
     Route::post('countries/change-status', [CountryController::class, 'bulkStatus'])->middleware(['auth:sanctum', 'permission:'.Permission::UPDATE_COUNTRY]);
+
+    // ======================== governorates ========================/
+    // Order matters: `governorates/change-status` must precede the apiResource
+    // `PUT governorates/{governorate}` route, exactly as in the legacy file.
+    Route::put('governorates/change-status', [GovernorateController::class, 'bulkStatus'])->middleware(['auth:sanctum', 'permission:'.Permission::UPDATE_GOVERNORATE]);
+    Route::put('governorates/{id}/fast-shipping', [GovernorateController::class, 'toggleFastShipping'])->middleware(['auth:sanctum', 'permission:'.Permission::UPDATE_GOVERNORATE]);
+    Route::get('governorates/{id}/cities', [GovernorateController::class, 'cities'])->middleware(['auth:sanctum', 'permission:'.Permission::VIEW_GOVERNORATE]);
+    Route::apiResource('governorates', GovernorateController::class)->middleware('permission:view-governorate|create-governorate|update-governorate|delete-governorate');
 });
