@@ -1,0 +1,79 @@
+# Catalog module
+
+Status: in progress. Spec written 2026-12-03. Scope fixed by the owner: only what the two route
+files register, nothing extra (ADR 0041).
+
+## Scope rule
+
+The owner's constraint for this module: port only the routes registered in
+`routes/api.php` (public storefront) and `packages/marvel/src/Rest/Routes.php` (admin).
+Anything that is not routed there is out of scope, including the legacy shops layer: the owner
+confirmed shops do not exist in the API he agreed on.
+
+Every place where a routed controller needs something the route files do not provide is
+recorded as a numbered deviation in the ticket that touches it.
+
+## Routed surface
+
+### Admin (`packages/marvel/src/Rest/Routes.php`)
+
+| Group | Routes | Legacy lines |
+|---|---|---|
+| Brands CRUD | 5 | 171 |
+| Brands reorder | 1 | 170 |
+| Brands import/export | 10 | 160-169 |
+| Categories CRUD | 5 | 197 |
+| Categories feature toggle | 1 | 184 |
+| Categories bulk-delete trio | 3 | 194-196 |
+| Categories import/export | 9 | 185-193 |
+| Attributes CRUD | 5 | 204 |
+| Products CRUD | 5 | 275 |
+| Products bulk-delete + delete-all | 2 | 260-261 |
+| Products import/export | 11 | 264-274 |
+| Products digital assets | 3 | 278-280 |
+
+### Public (`routes/api.php`, prefix `v1/general`)
+
+| Group | Routes | Legacy lines |
+|---|---|---|
+| Categories read | 2 | 69-70 |
+| Brands read | 3 | 72-74 |
+| Products read | 2 | 102-103 |
+
+**Total: 67 catalog routes** (60 admin + 7 public).
+
+Out of scope because they belong to other modules, even though they are routed: flash-sale
+product endpoints (Rest 301, api 107-109), product reviews (api 325-326), google-ads
+(api 395-400), dashboard analytics (Rest 434, 439, 441), the commented-out `attribute-values`
+resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
+
+## Tickets
+
+| Ticket | Scope | Routes |
+|---|---|---|
+| K1 | Brands CRUD + reorder | 6 |
+| K2 | Categories CRUD + feature toggle + bulk-delete trio | 9 |
+| K3 | Attributes CRUD | 5 |
+| K4 | Brands import/export | 10 |
+| K5 | Categories import/export | 9 |
+| K6 | Products (decided after K1-K3 land) | 21 |
+| K7 | Products import/export + digital assets | 14 |
+
+## Owner decisions (ADR 0041)
+
+The owner delegated the five open questions to this agent ("شوف الافضل ايه"), so the answers are:
+
+1. Order: brands, then categories, then attributes; the products decision waits until those three merge.
+2. Products: when they come, port the routed methods with the non-API parts stripped (flash sale, order product, availability, product type, WMS, Prettus base class), each strip recorded as a numbered deviation.
+3. Shape: one `Modules/Catalog` for brands, categories and attributes; a separate `Modules/Product` later.
+4. Import/export: its own ticket per group, after that group's CRUD.
+5. Media: reuse the `spatie/laravel-medialibrary` already installed in v2, with the legacy collections.
+
+## What the routed controllers need
+
+| Group | Tables and models | Notes |
+|---|---|---|
+| Brands | `brands`, `brand_product`, media library | self-contained |
+| Categories | `categories`, `category_product`, media library, `App\Services\General\CategoryHierarchyService`, `Import` model + `BulkDeleteCategoriesJob` for the bulk-delete trio | the hierarchy service is a legacy service, ported as-is |
+| Attributes | `attributes`, `attribute_values`, `attribute_product` | self-contained |
+| Products | `products`, `product_variants`, `variations`, `attribute_product`, `brand_product`, `category_product`, `product_tag`, media library, plus what the store/update path reaches: flash sale, order product, availability, product type, WMS placement and the pricing service | the reason products get their own decision |
