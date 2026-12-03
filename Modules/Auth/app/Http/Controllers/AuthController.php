@@ -2,6 +2,7 @@
 
 namespace Modules\Auth\Http\Controllers;
 
+use App\Events\AdminLoggedIn;
 use App\Exceptions\MarvelException;
 use App\Http\Controllers\CoreController;
 use App\Traits\ApiResponse;
@@ -18,10 +19,10 @@ use Modules\Users\Models\User;
 use Modules\Users\Repositories\UserRepository;
 
 // Parity port of the authentication methods of Marvel\Http\Controllers\UserController:
-// token (legacy lines 490-523), logout (637-650), register (685-740), forgetPassword (809-833),
-// verifyForgetPasswordToken (834-855), checkResetToken (857-878), resetPassword (881-937),
-// changePassword (942-965) and the shared auth-verify lockout helpers (1111-1140).
-// Other auth methods land with their tickets (T7 admin login, T9 OTP, T10 social).
+// token (legacy lines 490-523), adminToken (524-553), logout (637-650), register (685-740),
+// forgetPassword (809-833), verifyForgetPasswordToken (834-855), checkResetToken (857-878),
+// resetPassword (881-937), changePassword (942-965) and the shared auth-verify lockout helpers (1111-1140).
+// Other auth methods land with their tickets (T9 OTP, T10 social).
 //
 // Deviation (ADR 0029): legacy calls App\Services\Customer\PostAuthenticationService directly. v2 calls the
 // PostAuthentication contract instead, because the Cart and Currency modules do not exist yet.
@@ -67,6 +68,34 @@ class AuthController extends CoreController
         if ($merge !== null) {
             $data['guest_cart_merge'] = $merge;
         }
+
+        return $this->apiResponse(USER_LOGGED_IN_SUCCESSFULLY, 200, true, $data);
+    }
+
+    public function adminToken(UserAuthEmailAndPasswordRequest $request)
+    {
+        $request->validated();
+
+        $user = User::where('email', $request->email)->where('is_active', true)->first();
+
+        if (! $user || ! Hash::check($request->password, $user->password)) {
+            return $this->apiResponse(INVALID_CREDENTIALS, 404, false);
+        }
+        if ($user->type !== 'admin') {
+            return $this->apiResponse(USER_NOT_FOUND, 404, false);
+        }
+        $email_verified = $user->hasVerifiedEmail();
+        if (! $email_verified) {
+            return $this->apiResponse(USER_NOT_VERIFIED, 404, false);
+        }
+        $data = [
+            'token' => $user->createToken('auth_token', [], now()->addWeek())->plainTextToken,
+            'permissions' => $user->getAllPermissions()->pluck('name'),
+            'email_verified' => $email_verified,
+            'role' => $user->roles->pluck('name'),
+            'expires_at' => $user->tokens()->latest()->first()?->expires_at,
+        ];
+        AdminLoggedIn::dispatch($user, request()->ip(), request()->userAgent());
 
         return $this->apiResponse(USER_LOGGED_IN_SUCCESSFULLY, 200, true, $data);
     }

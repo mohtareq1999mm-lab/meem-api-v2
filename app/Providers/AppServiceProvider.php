@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Notifications\Channels\NullFcmChannel;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,5 +31,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('otp', function (Request $request) {
             return Limit::perMinute(3)->by((string) $request->ip());
         });
+
+        // T7 (owner decision, option أ): legacy notifications use the `fcm` channel, which belongs to the
+        // Notifications module. Until it lands the channel is a no-op so admin notifications never fail.
+        Notification::extend('fcm', fn () => new NullFcmChannel);
     }
 }
