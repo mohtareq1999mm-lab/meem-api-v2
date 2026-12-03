@@ -75,6 +75,11 @@ parameters:
         -
             identifier: class.notFound
             path: app/Otp/Gateways/MessagebirdGateway.php
+        # Parity port: legacy calls `Socialite::driver($provider)->stateless()`. The contract type does not declare
+        # stateless(); at runtime the driver is an AbstractProvider, which does.
+        -
+            identifier: method.notFound
+            path: Modules/Auth/app/Http/Controllers/SocialController.php
         # Parity port: legacy StaticBypass guards `method_exists(app(), 'environment')`, which is always true here.
         -
             identifier: function.alreadyNarrowedType

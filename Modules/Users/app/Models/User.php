@@ -152,6 +152,14 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $this->hasOne(Profile::class, 'customer_id');
     }
 
+    /**
+     * Parity port of the legacy User::providers() relation (legacy User model lines 232-235).
+     */
+    public function providers(): HasMany
+    {
+        return $this->hasMany(Provider::class, 'user_id', 'id');
+    }
+
     public function address(): HasMany
     {
         return $this->hasMany(Address::class, 'customer_id');

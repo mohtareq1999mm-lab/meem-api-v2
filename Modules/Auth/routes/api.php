@@ -2,11 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Auth\Http\Controllers\AuthController;
+use Modules\Auth\Http\Controllers\SocialController;
 
 /*
  * Parity port of legacy Rest/Routes.php:
  * - lines 74 (register), 75 (token) and 76 (admin-login) inside the legacy `throttle:login` + `lang` group
  *   (line 73);
+ * - lines 77-80 (social redirect, exchange, {provider}, {provider}/callback) inside the same `throttle:login` +
+ *   `lang` group (line 73);
  * - line 83 (logout) with `auth:sanctum` + `lang` (logout is not rate limited, as in legacy);
  * - lines 93-95 (forget-password, verify-forget-password-token, reset-password) inside the legacy
  *   `throttle:sensitive` + `lang` group (line 92);
@@ -20,6 +23,10 @@ Route::prefix('v1')->middleware(['throttle:login', 'lang'])->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/token', [AuthController::class, 'token']);
     Route::post('/admin-login', [AuthController::class, 'adminToken']);
+    Route::get('/social/redirect', [SocialController::class, 'redirectFromQuery']);
+    Route::post('/social/exchange', [SocialController::class, 'exchange']);
+    Route::get('/social/{provider}', [SocialController::class, 'redirect']);
+    Route::get('/social/{provider}/callback', [SocialController::class, 'callback']);
 });
 
 // Logout is not rate limited - users should always be able to log out.
