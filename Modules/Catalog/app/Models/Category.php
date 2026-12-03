@@ -1,0 +1,119 @@
+<?php
+
+namespace Modules\Catalog\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+use Modules\Catalog\Services\CategoryHierarchyService;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\Translatable\HasTranslations;
+
+// Parity port of Marvel\Database\Models\Category
+// (legacy packages/marvel/src/Database/Models/Category.php lines 16-111).
+//
+// Deviation S5 (docs/specs/catalog/tickets/K2-categories.md): the `products()`
+// belongsToMany relation is stripped until the products ticket (K6) creates the
+// products table and the category_product pivot.
+/**
+ * @property int $id
+ * @property array<string, string>|string $name
+ * @property string $slug
+ * @property string|null $details
+ * @property int|null $parent_id
+ * @property bool $status
+ * @property bool $is_featured
+ * @property bool $active_nav
+ * @property int $level
+ */
+class Category extends Model implements HasMedia
+{
+    use HasTranslations, InteractsWithMedia, SoftDeletes;
+
+    protected $table = 'categories';
+
+    public array $translatable = ['name', 'details'];
+
+    public $fillable = ['name', 'details', 'slug', 'is_featured', 'active_nav', 'parent_id', 'level', 'status'];
+
+    protected $casts = [
+        'parent_id' => 'integer',
+        'level' => 'integer',
+        'status' => 'boolean',
+        'is_featured' => 'boolean',
+        'active_nav' => 'boolean',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $category) {
+            app(CategoryHierarchyService::class)->syncHierarchy($category);
+        });
+        static::saving(function ($category) {
+            if ($category->isDirty('name') && ! $category->isDirty('slug')) {
+                $enName = $category->getTranslation('name', 'en', false);
+                $category->slug = $enName ? Str::slug($enName) : null;
+            }
+        });
+
+        static::saved(function (self $category) {
+            if ($category->wasChanged('parent_id')) {
+                app(CategoryHierarchyService::class)->updateDescendantLevels($category);
+            }
+        });
+
+        // Legacy quirk: rows whose slug was stored as a translation map are
+        // unwrapped on retrieval.
+        static::retrieved(function ($category) {
+            if (is_string($category->slug) && str_starts_with($category->slug, '{')) {
+                $decoded = json_decode($category->slug, true);
+                if (is_array($decoded) && isset($decoded['en'])) {
+                    $category->slug = $decoded['en'];
+                }
+            }
+        });
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', 1);
+    }
+
+    public function scopeInactive(Builder $query): Builder
+    {
+        return $query->where('status', 0);
+    }
+
+    public function scopeSearch(Builder $query, string $field, ?string $term, ?string $locale): Builder
+    {
+        return $query->where(function ($q) use ($field, $term, $locale) {
+            $translatable = $this->translatable;
+            if (in_array($field, $translatable)) {
+                $q->where($field.'->'.$locale, 'like', "%$term%")
+                    ->orWhere($field, 'like', "%$term%");
+            } else {
+                $q->where($field, 'like', "%$term%");
+            }
+        });
+    }
+
+    /**
+     * @return HasMany<Category, $this>
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id', 'id');
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id', 'id');
+    }
+}

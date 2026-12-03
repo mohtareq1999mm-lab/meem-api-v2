@@ -2,7 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\BrandController;
+use Modules\Catalog\Http\Controllers\CategoryController;
 use Modules\Catalog\Http\Controllers\General\BrandController as GeneralBrandController;
+use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCategoryController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 170-171 (brands), served under
@@ -19,6 +21,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // `PUT brands/{brand}` route, exactly as in the legacy file.
     Route::put('brands/reorder', [BrandController::class, 'reorder'])->middleware('permission:update-brand');
     Route::apiResource('brands', BrandController::class)->middleware('permission:view-brands|view-brand|create-brand|update-brand|delete-brand|import-brand|export-brand');
+
+    // ======================== categories ========================/
+    // Legacy order: the import/export routes (K5) and the bulk-delete trio (K2b)
+    // come before the apiResource; only the feature toggle is registered here.
+    Route::put('categories/feature', [CategoryController::class, 'addOrRemoveCategoryFromFeature'])->middleware('permission:update-category');
+    Route::apiResource('categories', CategoryController::class)->middleware('permission:view-categories|view-category|create-category|update-category|delete-category');
 });
 
 /*
@@ -28,6 +36,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
  * in docs/specs/catalog/tickets/K1-brands.md).
  */
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
+    Route::get('categories', [GeneralCategoryController::class, 'index']);
+    Route::get('categories/{slug}', [GeneralCategoryController::class, 'getCategoryBySlug']);
     Route::get('brands', [GeneralBrandController::class, 'index']);
     Route::get('brands/{slug}', [GeneralBrandController::class, 'getBrandBySlug']);
 });

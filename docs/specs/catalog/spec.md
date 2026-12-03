@@ -52,7 +52,8 @@ resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
 | Ticket | Scope | Routes |
 |---|---|---|
 | K1 | Brands CRUD + reorder | 6 |
-| K2 | Categories CRUD + feature toggle + bulk-delete trio | 9 |
+| K2 | Categories CRUD + feature toggle | 6 |
+| K2b | Categories bulk-delete trio (pending sequencing answer) | 3 |
 | K3 | Attributes CRUD | 5 |
 | K4 | Brands import/export | 10 |
 | K5 | Categories import/export | 9 |
