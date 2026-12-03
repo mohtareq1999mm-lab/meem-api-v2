@@ -1,15 +1,16 @@
 <?php
 
-namespace Modules\Geo\Models;
+namespace Modules\Shipping\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Geo\Models\Governorate;
 
 // Parity port of Marvel\Database\Models\ShippingPrice
 // (legacy packages/marvel/src/Database/Models/ShippingPrice.php lines 1-38).
-// The shipping prices routes belong to a later module; the model and table ship
-// here because governorate create/update nest a shipping_price and show() loads it.
+// Moved here from Modules/Geo on the owner's answer to question 5 (ADR 0040);
+// the Geo module imports this model for the governorate create/update flow.
 class ShippingPrice extends Model
 {
     protected $table = 'shipping_prices';
