@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Geo\Http\Requests;
+namespace Modules\Shipping\Http\Requests;
 
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -8,8 +8,8 @@ use Illuminate\Validation\ValidationException;
 
 // Parity port of Marvel\Http\Requests\BulkStatusRequest
 // (legacy packages/marvel/src/Http/Requests/BulkStatusRequest.php lines 1-45).
-// The legacy request resolves the target table from the request path; countries is
-// the only geo table wired in this module so far, governorates keeps its branch.
+// The legacy request resolves the target table from the request path. Countries and
+// governorates reach this request from the Geo module (ADR 0040); shipping prices use it here.
 class BulkStatusRequest extends FormRequest
 {
     public function authorize(): bool

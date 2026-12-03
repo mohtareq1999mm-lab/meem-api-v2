@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Geo\Models\Country;
 use Modules\Geo\Models\Governorate;
-use Modules\Geo\Models\ShippingPrice;
+use Modules\Shipping\Models\ShippingPrice;
 
 // Parity port of Marvel\Database\Repositories\GovernorateRepository
 // (legacy packages/marvel/src/Database/Repositories/GovernorateRepository.php lines 1-137).

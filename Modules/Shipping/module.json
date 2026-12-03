@@ -1,0 +1,11 @@
+{
+    "name": "Shipping",
+    "alias": "shipping",
+    "description": "Shipping parity port module (shipping prices, fast shipping settings)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Shipping\\Providers\\ShippingServiceProvider"
+    ],
+    "files": []
+}

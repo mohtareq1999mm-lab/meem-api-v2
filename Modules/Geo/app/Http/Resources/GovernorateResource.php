@@ -4,9 +4,10 @@ namespace Modules\Geo\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-
 // Parity port of Marvel\Http\Resources\GovernorateResource
 // (legacy packages/marvel/src/Http/Resources/GovernorateResource.php lines 1-24).
+use Modules\Shipping\Http\Resources\ShippingPriceResource;
+
 class GovernorateResource extends JsonResource
 {
     public function toArray(Request $request): array

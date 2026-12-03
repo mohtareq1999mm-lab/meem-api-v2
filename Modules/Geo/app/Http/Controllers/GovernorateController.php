@@ -9,11 +9,11 @@ use App\Traits\ApiResponse;
 use App\Traits\HasCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Geo\Http\Requests\BulkStatusRequest;
 use Modules\Geo\Http\Requests\GovernorateStoreRequest;
 use Modules\Geo\Http\Requests\GovernorateUpdateRequest;
 use Modules\Geo\Http\Resources\GovernorateResource;
 use Modules\Geo\Repositories\GovernorateRepository;
+use Modules\Shipping\Http\Requests\BulkStatusRequest;
 
 // Parity port of Marvel\Http\Controllers\GovernorateController
 // (legacy packages/marvel/src/Http/Controllers/GovernorateController.php lines 1-160).

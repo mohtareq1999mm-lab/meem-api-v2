@@ -10,7 +10,7 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Geo\Models\City;
 use Modules\Geo\Models\Country;
 use Modules\Geo\Models\Governorate;
-use Modules\Geo\Models\ShippingPrice;
+use Modules\Shipping\Models\ShippingPrice;
 use Modules\Users\Models\User;
 use Spatie\Permission\Models\Permission;
 

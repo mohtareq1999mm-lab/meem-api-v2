@@ -9,11 +9,11 @@ use App\Traits\ApiResponse;
 use App\Traits\HasCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Geo\Http\Requests\BulkStatusRequest;
 use Modules\Geo\Http\Requests\CountryStoreRequest;
 use Modules\Geo\Http\Requests\CountryUpdateRequest;
 use Modules\Geo\Http\Resources\CountryResource;
 use Modules\Geo\Repositories\CountryRepository;
+use Modules\Shipping\Http\Requests\BulkStatusRequest;
 
 // Parity port of Marvel\Http\Controllers\CountryController
 // (legacy packages/marvel/src/Http/Controllers/CountryController.php lines 1-104).

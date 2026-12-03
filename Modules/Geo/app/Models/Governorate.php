@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Spatie\Translatable\HasTranslations;
-
+use Modules\Shipping\Models\ShippingPrice;
 // Parity port of Marvel\Database\Models\Governorate
 // (legacy packages/marvel/src/Database/Models/Governorate.php lines 1-63).
+use Spatie\Translatable\HasTranslations;
+
 class Governorate extends Model
 {
     use HasTranslations;

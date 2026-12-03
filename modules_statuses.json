@@ -4,5 +4,6 @@
     "Access": true,
     "Audit": true,
     "Geo": true,
-    "Currency": true
+    "Currency": true,
+    "Shipping": true
 }
