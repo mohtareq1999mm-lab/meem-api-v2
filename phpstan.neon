@@ -53,3 +53,7 @@ parameters:
         -
             identifier: method.notFound
             path: Modules/Users/app/Repositories/UserRepository.php
+        # Parity port: legacy RoleAndPermissionController reads the magic `type` column on User.
+        -
+            identifier: property.notFound
+            path: Modules/Access/app/Http/Controllers/RoleAndPermissionController.php
