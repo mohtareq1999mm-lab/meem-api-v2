@@ -25,6 +25,22 @@ Unlike geo, the legacy currency stack lives in the application tree, not in `pac
 | `packages/marvel/database/migrations/2026_08_10_000002_create_currencies_table.php` | | currencies table |
 | `packages/marvel/database/migrations/2026_08_10_000003_create_currency_rates_table.php` | | currency_rates table |
 
+## Full dependency map (read 2026-12-03)
+
+The services pull in more of the legacy application tree than the controller shows:
+
+| Dependency | Legacy | Why the currency stack needs it |
+|---|---|---|
+| `App\Audit\ActivityAuditService` | `app/Audit/ActivityAuditService.php` | currency writes are audited |
+| `App\Audit\ActivityContext`, `ActivitySnapshot`, `ActivityRedactor`, `ActorResolver` | `app/Audit/*` | audit plumbing the service depends on |
+| `App\Contracts\ExchangeRateProviderInterface` | `app/Contracts/ExchangeRateProviderInterface.php` | provider contract for the sync service |
+| `App\DTOs\CurrencyConversionResult`, `ExchangeRateSnapshot` | `app/DTOs/*` | conversion and sync payloads |
+| `App\Models\UserPreference` | `app/Models/UserPreference.php` + `2026_08_11_000002_create_user_preferences_table.php` | per-user currency preference |
+| `Marvel\Database\Models\Settings` | `packages/marvel/src/Database/Models/Settings.php` | default/base currency settings |
+| `config/currency.php` | `config/currency.php` | provider config, cache TTLs, sync window |
+
+So C1 is not just the currency files: it brings the audit service (or a port of it), the provider contract, two DTOs, the user preferences model and table, the settings model, and the currency config. v2 has `spatie/laravel-activitylog` (ADR 0020) but not the legacy `App\Audit` wrapper, so the audit piece needs its own decision when C1 starts.
+
 ## Open dependency: three migrations touch the `orders` table
 
 These legacy migrations add currency columns to tables v2 does not have yet (orders arrive in a much later module):
