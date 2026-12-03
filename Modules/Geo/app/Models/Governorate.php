@@ -6,12 +6,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Translatable\HasTranslations;
 
 // Parity port of Marvel\Database\Models\Governorate
 // (legacy packages/marvel/src/Database/Models/Governorate.php lines 1-63).
-// shippingPrice() is intentionally not declared yet: the shipping prices module
-// is a later module. See docs/specs/geo-currency/tickets/G1.md (deviation S1).
 class Governorate extends Model
 {
     use HasTranslations;
@@ -41,6 +40,11 @@ class Governorate extends Model
     public function cities(): HasMany
     {
         return $this->hasMany(City::class, 'governorate_id');
+    }
+
+    public function shippingPrice(): HasOne
+    {
+        return $this->hasOne(ShippingPrice::class, 'governorate_id');
     }
 
     public function scopeActive(Builder $query): Builder

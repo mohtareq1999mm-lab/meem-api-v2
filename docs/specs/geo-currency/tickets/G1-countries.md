@@ -30,8 +30,8 @@ Status: implemented.
 
 ## Deviations
 
-- S1: `GovernorateResource` keeps the legacy `shipping_price` key but without the `ShippingPriceResource` wrapper. That resource belongs to the not-yet-ported shipping prices module. Legacy output is unchanged while the relation is not loaded (a `MissingValue` key is dropped either way); the wrapper returns when shipping prices land.
-- S2: `Governorate::shippingPrice()` is not declared yet for the same reason. Nothing in the geo surface loads it.
+- S1 (closed in G2): `GovernorateResource` kept the legacy `shipping_price` key without the `ShippingPriceResource` wrapper until the shipping prices table/model/resource shipped. G2 closed it.
+- S2 (closed in G2): `Governorate::shippingPrice()` was not declared for the same reason. G2 declared it.
 - S3: the Geo `RouteServiceProvider` registers routes without the `->name('api.')` group prefix that the other modules use, so route names are exactly the legacy ones (`countries.show`, ...). `CountryResource`, `GovernorateResource` and `CityResource` switch the `name` field shape on `request()->routeIs('countries.show')` and friends; a prefixed name would silently return the single-locale string on show.
 
 ## Legacy quirks pinned by tests
