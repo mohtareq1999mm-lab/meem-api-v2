@@ -140,10 +140,12 @@ Branch `c1-currencies`. Every file below was opened in `/tmp/catch` at port time
 - `setCatalog` maps inactive → 422.
 - `setRateMode` collapses four exception types into one 422 and requires `manual_rate` when `mode=manual`.
 - Name/symbol/country fields come back as `{ar,en}` maps (the resource always translates, unlike the geo resources that only translate on `*.show`).
+- `index` search runs `LIKE` over `code`, `numeric_code` and the extracted JSON fields. On MySQL the extracted JSON values are compared with a binary collation, so name/symbol/country matching is case-sensitive there while `code` stays case-insensitive; on sqlite everything matches case-insensitively. The port keeps the legacy expression as-is, so this difference is the legacy behaviour on MySQL.
+- MySQL normalises JSON object key order in responses (`ar` before `en`); sqlite keeps insertion order. Tests compare translated maps order-insensitively.
 
 ### Tests
 
-`tests/Feature/Currency/CurrencyRoutesTest.php` — 28 tests / 100 assertions: the 401 matrix, the per-route 403 permission matrix (8 routes × own permission), envelope and clamp, filters (code / is_active / sort_order / search), store + validation + duplicate code, show/update/delete with `withTrashed`, base and in-use delete conflicts, set-base and set-catalog success + inactive rejection, rate-mode validation and manual switch.
+`tests/Feature/Currency/CurrencyRoutesTest.php` — 28 tests / 101 assertions: the 401 matrix, the per-route 403 permission matrix (8 routes × own permission), envelope and clamp, filters (code / is_active / sort_order / search), store + validation + duplicate code, show/update/delete with `withTrashed`, base and in-use delete conflicts, set-base and set-catalog success + inactive rejection, rate-mode validation and manual switch.
 
 Full suite: **358 passed / 1291 assertions**, PHPStan level 5 clean, Pint clean (243 files). Route parity test now treats `Currency` as a spec module; `route:list --path=currencies` shows the 8 routes.
 
