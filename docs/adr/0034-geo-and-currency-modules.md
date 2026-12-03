@@ -1,6 +1,6 @@
 # Module 2 ships as two modules: Geo and Currency
 
-Status: proposed. Owner confirmation pending (asked through the main agent 2026-12-03 12:59 PM, question أ/ب/ج below).
+Status: accepted. The owner answered "اعمل نفس الي هناك وحدث" (do the same as the legacy there and update), relayed 2026-12-03 1:23 PM: option أ, legacy parity.
 
 The owner asked for the next modules to be built "in the correct order, whatever the project needs first" (relayed 2026-12-03 12:58 PM) and, earlier, to always read the original project's files and pick what they support (relayed 2026-12-03 12:32 PM). The legacy source groups these routes in one admin block (`Rest/Routes.php` 223-257) but the code itself is two independent services: `Marvel\Http\Controllers\{Country,Governorate,City}Controller` over `packages/marvel` geo models, and `App\Http\Controllers\{Currency,CurrencyRate}Controller` over `app/Services/Currency/*` with its own provider stack. They share no model, table or service.
 

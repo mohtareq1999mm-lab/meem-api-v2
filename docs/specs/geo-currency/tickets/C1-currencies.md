@@ -1,6 +1,6 @@
 # C1: Currencies (8 routes)
 
-Status: planned. Legacy sources inventoried 2026-12-03; port not started.
+Status: in progress. Decisions accepted by the owner 2026-12-03 1:23 PM ("اعمل نفس الي هناك وحدث" = do the same as the legacy there and update), legacy parity on all four open questions: Geo+Currency split (ADR 0034), HasCache/FrontendResource port (ADR 0035), orders migrations deferred (ADR 0036), legacy App\Audit wrapper ported (ADR 0037).
 
 ## What
 
@@ -39,7 +39,7 @@ The services pull in more of the legacy application tree than the controller sho
 | `Marvel\Database\Models\Settings` | `packages/marvel/src/Database/Models/Settings.php` | default/base currency settings |
 | `config/currency.php` | `config/currency.php` | provider config, cache TTLs, sync window |
 
-So C1 is not just the currency files: it brings the audit service (or a port of it), the provider contract, two DTOs, the user preferences model and table, the settings model, and the currency config. v2 has `spatie/laravel-activitylog` (ADR 0020) but not the legacy `App\Audit` wrapper, so the audit piece needs its own decision when C1 starts.
+So C1 is not just the currency files: it brings the audit service (or a port of it), the provider contract, two DTOs, the user preferences model and table, the settings model, and the currency config. v2 has `spatie/laravel-activitylog` (ADR 0020) but not the legacy `App\Audit` wrapper. Owner decision (2026-12-03 1:23 PM): port the legacy `App\Audit` wrapper as-is (ADR 0037), so `app/Audit/*` and `App\Jobs\LogActivityJob` join the shared kernel with this ticket.
 
 ## Open dependency: three migrations touch the `orders` table
 
@@ -52,9 +52,9 @@ These legacy migrations add currency columns to tables v2 does not have yet (ord
 
 Also `2026_09_08_000004` and `2026_09_08_000005` add rate-sync and provenance columns to `currencies` / `currency_rates`, which is fine now.
 
-Decision put to the owner (asked through the main agent 2026-12-03 1:12 PM):
+Decision (owner answered 2026-12-03 1:23 PM: option أ, recorded in ADR 0036):
 
-- **أ. Port the currencies and currency_rates migrations now, defer the four orders-table migrations to the orders module (agent pick).** C1 and C2 stay self-contained and green; the orders module replays those four migrations against its own table when it lands.
+- **أ. Port the currencies and currency_rates migrations now, defer the four orders-table migrations to the orders module (chosen).** C1 and C2 stay self-contained and green; the orders module replays those four migrations against its own table when it lands.
 - ب. Port all currency migrations now, creating a minimal `orders`/`order_products` table just to hold the columns. Fast to write, but it invents order schema outside the orders module and the orders port would then have to reconcile it.
 - ج. Hold the whole currency module until the orders module is ported. Keeps ordering strict, but blocks 13 routes and the checkout pricing layer behind a much larger module.
 

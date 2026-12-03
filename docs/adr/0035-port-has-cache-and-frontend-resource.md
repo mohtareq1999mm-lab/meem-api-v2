@@ -1,6 +1,6 @@
 # HasCache and FrontendResource are ported from the legacy app tree
 
-Status: proposed. Owner confirmation pending (asked through the main agent 2026-12-03 1:03 PM, question أ/ب/ج below).
+Status: accepted. The owner answered "اعمل نفس الي هناك وحدث" (do the same as the legacy there and update), relayed 2026-12-03 1:23 PM: option أ, legacy parity.
 
 The first module 2 controller (`CountryController`, legacy `packages/marvel/src/Http/Controllers/CountryController.php`) uses `App\Traits\HasCache` and `App\Enums\FrontendResource`. Both live in the legacy application tree, not in `packages/marvel`, and v2 had neither. Roughly twenty later legacy controllers use the same pair (banners, sliders, settings, catalog, products, faqs, content pages), so whatever is decided here is reused by every remaining module.
 
