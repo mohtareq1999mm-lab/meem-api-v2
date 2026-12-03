@@ -16,7 +16,7 @@ return [
     */
 
     'defaults' => [
-        'guard' => env('AUTH_GUARD', 'web'),
+        'guard' => env('AUTH_GUARD', 'api'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
@@ -37,21 +37,24 @@ return [
     |
     */
 
+    // API-only application (ADR 0028, owner decision 2026-12-03): `api` is the only guard and the
+    // default. There is no session guard. Legacy also defined `web` and `sanctum`
+    // (packages/marvel/config/auth.php lines 38-52); `web` is gone on purpose.
+    //
+    // `api` is the guard spatie/laravel-permission resolves roles and permissions against
+    // (roles.guard_name = 'api', User::$guard_name = 'api'), and the guard Role::users() uses to
+    // find the user model, so it must exist with a provider.
+    //
+    // The `sanctum` guard name is not declared here: laravel/sanctum registers it itself at boot
+    // (SanctumServiceProvider::register()), which is what the `auth:sanctum` route middleware needs.
     'guards' => [
-        'web' => [
-            'driver' => 'session',
-            'provider' => 'users',
-        ],
+        // Laravel merges the framework's default auth config into this file
+        // (LoadConfiguration::mergeableOptions() re-merges `auth.guards`), so the framework's `web`
+        // session guard comes back even when it is absent here. Declaring it as null is what removes
+        // it: `Auth::guard('web')` then throws "Auth guard [web] is not defined" (ADR 0028).
+        'web' => null,
 
-        // Parity port of legacy packages/marvel/config/auth.php lines 44-51.
-        // The `api` guard is the guard spatie/laravel-permission resolves roles and
-        // permissions against (roles.guard_name = 'api', User::$guard_name = 'api').
-        // It is also what Role::users() uses to find the user model, so it must exist.
         'api' => [
-            'driver' => 'sanctum',
-            'provider' => 'users',
-        ],
-        'sanctum' => [
             'driver' => 'sanctum',
             'provider' => 'users',
         ],
