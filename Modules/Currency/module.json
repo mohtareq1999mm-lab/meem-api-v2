@@ -1,0 +1,11 @@
+{
+    "name": "Currency",
+    "alias": "currency",
+    "description": "Currency parity port module (currencies, rates, conversion, sync)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Currency\\Providers\\CurrencyServiceProvider"
+    ],
+    "files": []
+}
