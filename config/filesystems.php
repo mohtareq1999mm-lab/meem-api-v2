@@ -47,6 +47,16 @@ return [
             'report' => false,
         ],
 
+        // Parity: legacy config/filesystems.php lines 44-48. Import workbooks and
+        // generated exports live here, private and outside the public web root.
+        'imports' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/imports'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'users' => [
             'driver' => 'local',
             'root' => storage_path('app/public/users'),

@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Contexts\ChannelContext;
+use App\Models\Import;
 use App\Notifications\Channels\NullFcmChannel;
 use App\Otp\FailingGateway;
 use App\Otp\Gateways\LocalGateway;
 use App\Otp\OtpInterface;
+use App\Policies\ImportPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -76,5 +79,9 @@ class AppServiceProvider extends ServiceProvider
         // T7 (owner decision, option أ): legacy notifications use the `fcm` channel, which belongs to the
         // Notifications module. Until it lands the channel is a no-op so admin notifications never fail.
         Notification::extend('fcm', fn () => new NullFcmChannel);
+
+        // Parity: legacy AuthServiceProvider registers the import/file-operation policy.
+        // Super admins see every operation, everyone else only their own (K6c).
+        Gate::policy(Import::class, ImportPolicy::class);
     }
 }
