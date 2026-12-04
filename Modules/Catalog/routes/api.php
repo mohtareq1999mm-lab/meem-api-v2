@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Catalog\Http\Controllers\AttributeController;
 use Modules\Catalog\Http\Controllers\BrandController;
 use Modules\Catalog\Http\Controllers\CategoryController;
 use Modules\Catalog\Http\Controllers\General\BrandController as GeneralBrandController;
@@ -27,6 +28,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // come before the apiResource; only the feature toggle is registered here.
     Route::put('categories/feature', [CategoryController::class, 'addOrRemoveCategoryFromFeature'])->middleware('permission:update-category');
     Route::apiResource('categories', CategoryController::class)->middleware('permission:view-categories|view-category|create-category|update-category|delete-category');
+
+    // ======================== attributes ========================/
+    // The commented-out `attribute-values` resource in the legacy file (line 205)
+    // stays out, exactly as it is out there.
+    Route::apiResource('attributes', AttributeController::class)->middleware('permission:view-attributes|create-attribute|update-attribute|delete-attribute');
 });
 
 /*
