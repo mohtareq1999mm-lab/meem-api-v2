@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contexts\ChannelContext;
 use App\Notifications\Channels\NullFcmChannel;
 use App\Otp\FailingGateway;
 use App\Otp\Gateways\LocalGateway;
@@ -21,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Legacy loads packages/marvel/config/constants.php through ShopServiceProvider (line 230).
         require_once __DIR__.'/../Support/constants.php';
+
+        // Legacy AppServiceProvider line 32: one channel context per request.
+        $this->app->singleton(ChannelContext::class);
 
         // Parity port of legacy AppServiceProvider lines 77-106 (ADR 0003): one resolution for every OTP consumer.
         // A configured-but-broken gateway fails loud in production (FailingGateway) and falls back to the local

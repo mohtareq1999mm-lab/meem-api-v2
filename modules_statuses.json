@@ -6,5 +6,6 @@
     "Geo": true,
     "Currency": true,
     "Shipping": true,
-    "Catalog": true
+    "Catalog": true,
+    "Product": true
 }

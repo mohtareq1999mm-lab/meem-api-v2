@@ -24,13 +24,14 @@ recorded as a numbered deviation in the ticket that touches it.
 | Brands import/export | 10 | 160-169 |
 | Categories CRUD | 5 | 197 |
 | Categories feature toggle | 1 | 184 |
-| Categories bulk-delete trio | 3 | 194-196 |
+| Categories bulk-delete trio | 3 | 195-197 |
 | Categories import/export | 9 | 185-193 |
 | Attributes CRUD | 5 | 204 |
 | Products CRUD | 5 | 275 |
 | Products bulk-delete + delete-all | 2 | 260-261 |
 | Products import/export | 11 | 264-274 |
-| Products digital assets | 3 | 278-280 |
+| Products digital assets (product-scoped 2, by uuid 4, license keys 1) | 7 | 278-289 |
+| Digital entitlements | 5 | 292-296 |
 
 ### Public (`routes/api.php`, prefix `v1/general`)
 
@@ -40,7 +41,7 @@ recorded as a numbered deviation in the ticket that touches it.
 | Brands read | 3 | 72-74 |
 | Products read | 2 | 102-103 |
 
-**Total: 67 catalog routes** (60 admin + 7 public).
+**Total: 76 routes** (69 admin + 7 public): brands 16, categories 18, attributes 5, products 30 (CRUD 5, bulk 2, import/export 11, digital assets 7, entitlements 5), plus 7 public reads.
 
 Out of scope because they belong to other modules, even though they are routed: flash-sale
 product endpoints (Rest 301, api 107-109), product reviews (api 325-326), google-ads
@@ -57,8 +58,11 @@ resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
 | K3 | Attributes CRUD (done) | 5 |
 | K4 | Brands import/export | 10 |
 | K5 | Categories import/export | 9 |
-| K6 | Products (decided after K1-K3 land) | 21 |
-| K7 | Products import/export + digital assets | 14 |
+| K6a | Products admin CRUD + bulk-delete + delete-all | 7 |
+| K6b | Products public read | 2 |
+| K6c | Products import/export | 11 |
+| K6d | Digital assets | 7 |
+| K6e | Digital entitlements | 5 |
 
 ## Owner decisions (ADR 0041)
 

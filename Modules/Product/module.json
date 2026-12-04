@@ -1,0 +1,11 @@
+{
+    "name": "Product",
+    "alias": "product",
+    "description": "Products parity port module",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Product\\Providers\\ProductServiceProvider"
+    ],
+    "files": []
+}

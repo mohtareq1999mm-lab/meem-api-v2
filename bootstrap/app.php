@@ -2,6 +2,7 @@
 
 use App\Exceptions\Handler;
 use App\Http\Middleware\BypassThrottle;
+use App\Http\Middleware\ChannelMiddleware;
 use App\Http\Middleware\CheckLangMiddleware;
 use App\Http\Middleware\GuestRateLimit;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Legacy Kernel 'api' group (line 48): resolve X-Channel before the route runs.
+        $middleware->appendToGroup('api', ChannelMiddleware::class);
         $middleware->alias([
             'throttle' => BypassThrottle::class,
             'throttle.failclosed' => GuestRateLimit::class,
