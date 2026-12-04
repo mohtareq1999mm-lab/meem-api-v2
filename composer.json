@@ -12,6 +12,7 @@
     "php": "^8.5",
     "bensampo/laravel-enum": "^6.14",
     "codezero/laravel-unique-translation": "^4.3",
+    "cviebrock/eloquent-sluggable": "^13.0",
     "laravel/framework": "^13.17",
     "laravel/sanctum": "^4.5",
     "laravel/socialite": "^5.33",
