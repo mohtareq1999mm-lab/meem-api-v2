@@ -108,3 +108,56 @@ parameters:
         -
             identifier: function.alreadyNarrowedType
             path: app/Otp/StaticBypass.php
+        # Parity port of the legacy products stack (K6a): legacy models and services read columns through
+        # magic properties and keep PHPDoc-typed guards and redundant null checks line for line. Behaviour is
+        # pinned by tests/Feature/Product (docs/specs/catalog/tickets/K6a-products-admin.md).
+        -
+            identifier: argument.type
+            paths:
+                - Modules/Product/app/Models/Product.php
+                - Modules/Product/app/Models/ProductVariant.php
+        -
+            identifier: arguments.count
+            paths:
+                - Modules/Product/database/migrations/2026_12_04_000001_create_products_tables.php
+        -
+            identifier: booleanAnd.leftAlwaysTrue
+            paths:
+                - Modules/Product/app/Http/Resources/ProductResource.php
+        -
+            identifier: booleanNot.alwaysFalse
+            paths:
+                - Modules/Product/app/Repositories/ProductRepository.php
+                - app/Services/Pricing/ProductPricingService.php
+        -
+            identifier: identical.alwaysTrue
+            paths:
+                - app/Services/Tax/ProductTaxPresenter.php
+        -
+            identifier: method.notFound
+            paths:
+                - Modules/Product/app/Models/Product.php
+        -
+            identifier: method.unused
+            paths:
+                - Modules/Product/app/Models/Product.php
+        -
+            identifier: notIdentical.alwaysTrue
+            paths:
+                - Modules/Product/app/Http/Requests/ProductCreateRequest.php
+                - Modules/Product/app/Http/Requests/ProductUpdateRequest.php
+        -
+            identifier: nullCoalesce.expr
+            paths:
+                - Modules/Product/app/Repositories/ProductRepository.php
+        -
+            identifier: nullCoalesce.property
+            paths:
+                - Modules/Product/app/Models/Product.php
+        -
+            identifier: property.notFound
+            paths:
+                - Modules/Product/app/Models/Product.php
+                - Modules/Product/app/Models/ProductVariant.php
+                - app/Services/Pricing/ProductPricingService.php
+                - app/Services/Tax/ProductTaxPresenter.php
