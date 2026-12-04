@@ -1,0 +1,225 @@
+<?php
+
+namespace Modules\Product\Http\Controllers;
+
+use App\Enums\FileOperationType;
+use App\Enums\Role;
+use App\Events\FileOperationEvent;
+use App\Http\Controllers\CoreController;
+use App\Models\Import;
+use App\Support\OperationHeartbeat;
+use App\Traits\ApiResponse;
+use App\Traits\BroadcastsFileOperationProgress;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Modules\Product\Http\Requests\ProductExportRequest;
+use Modules\Product\Jobs\ExportProductsJob;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+// Parity port of Marvel\Http\Controllers\ProductExportController
+// (legacy packages/marvel/src/Http/Controllers/ProductExportController.php lines 1-223).
+//
+// Deviation S26: the permission gate lives on the routes
+// (`permission:export-product`), the v2 convention the K1/K6a admin routes use,
+// instead of constructor middleware. Every route ends up gated the same way
+// because the legacy constructor applied the permission to all five methods.
+class ProductExportController extends CoreController
+{
+    use ApiResponse, AuthorizesRequests, BroadcastsFileOperationProgress;
+
+    protected function heartbeat(int $operationId): OperationHeartbeat
+    {
+        return OperationHeartbeat::for($operationId);
+    }
+
+    public function export(Request $request): JsonResponse
+    {
+        // The legacy controller validates manually so one method serves GET and POST.
+        $validator = Validator::make($request->all(), (new ProductExportRequest)->rules());
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+        $filters = $validator->validated();
+
+        $idempotencyKey = $request->header('Idempotency-Key') ?: $request->header('X-Idempotency-Key');
+        if ($idempotencyKey) {
+            $cacheKey = 'idempotency:product-export:'.$request->user()->id.':'.$idempotencyKey;
+            if (Cache::store('file')->has($cacheKey)) {
+                $cachedId = Cache::store('file')->get($cacheKey);
+                $existing = Import::whereOperationType(FileOperationType::PRODUCT_EXPORT)->where('id', $cachedId)->first();
+                if ($existing) {
+                    return $this->apiResponse(__('message.MESSAGE.EXPORT_STARTED_SUCCESSFULLY'), 202, true, [
+                        'export_id' => $existing->id,
+                        'status' => $existing->status,
+                    ]);
+                }
+            }
+        }
+
+        $exportOperation = Import::create([
+            'type' => FileOperationType::PRODUCT_EXPORT,
+            'file_path' => '',
+            'file_name' => '',
+            'status' => 'pending',
+            'total_rows' => 0,
+            'created_by' => $request->user()->id,
+        ]);
+
+        if ($idempotencyKey) {
+            Cache::store('file')->put('idempotency:product-export:'.$request->user()->id.':'.$idempotencyKey, $exportOperation->id, now()->addHours(24));
+        }
+
+        // The job payload carries the filters; the cache is the retry fallback.
+        if (! empty($filters)) {
+            Cache::store('file')->put('product-export:filters:'.$exportOperation->id, $filters, now()->addHours(2));
+        }
+
+        $this->broadcastFileOperationQueued(
+            FileOperationEvent::PRODUCT_EXPORT_QUEUED,
+            'product-export',
+            $exportOperation->id,
+            $exportOperation->total_rows ?: null,
+            'Product export queued.'
+        );
+
+        ExportProductsJob::dispatch($exportOperation->id, $filters);
+
+        return $this->apiResponse(__('message.MESSAGE.EXPORT_STARTED_SUCCESSFULLY'), 202, true, [
+            'export_id' => $exportOperation->id,
+            'status' => $exportOperation->status,
+        ]);
+    }
+
+    public function status(int $id): JsonResponse
+    {
+        $user = auth()->user();
+        $baseQuery = Import::whereOperationType(FileOperationType::PRODUCT_EXPORT);
+        if ($user && ! $user->hasRole(Role::SUPER_ADMIN)) {
+            $baseQuery->where('created_by', $user->id);
+        }
+        $exportOperation = $baseQuery
+            ->select(['id', 'status', 'total_rows', 'processed_rows', 'success_rows', 'failed_rows', 'errors', 'created_at', 'updated_at', 'created_by'])
+            ->findOrFail($id);
+
+        $this->authorize('view', $exportOperation);
+
+        $cancelPending = $this->heartbeat($id)->cancelRequested();
+        $effectiveStatus = $cancelPending ? 'cancelling' : $exportOperation->status;
+        $isTerminal = in_array($exportOperation->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true);
+
+        return response()
+            ->json([
+                'status' => 200,
+                'message' => __('message.MESSAGE.BRAND_EXPORT_STATUS_FETCHED'),
+                'success' => true,
+                'data' => [
+                    'id' => $exportOperation->id,
+                    'status' => $effectiveStatus,
+                    'total_rows' => $exportOperation->total_rows,
+                    'processed_rows' => $exportOperation->processed_rows,
+                    'successful_rows' => $exportOperation->success_rows,
+                    'failed_rows' => $exportOperation->failed_rows,
+                    'errors' => $exportOperation->errors,
+                    'error_count' => is_array($exportOperation->errors) ? count($exportOperation->errors) : 0,
+                    'created_at' => optional($exportOperation->created_at)->toIso8601String(),
+                    'completed_at' => $isTerminal ? optional($exportOperation->updated_at)->toIso8601String() : null,
+                ],
+            ])
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
+    public function download(int $id): BinaryFileResponse|JsonResponse
+    {
+        $user = auth()->user();
+        $baseQuery = Import::whereOperationType(FileOperationType::PRODUCT_EXPORT);
+        if ($user && ! $user->hasRole(Role::SUPER_ADMIN)) {
+            $baseQuery->where('created_by', $user->id);
+        }
+        $exportOperation = $baseQuery
+            ->select(['id', 'status', 'file_path', 'file_name', 'created_by'])
+            ->findOrFail($id);
+
+        $this->authorize('download', $exportOperation);
+
+        if ($exportOperation->status !== 'completed' || ! $exportOperation->file_path || ! Storage::disk('imports')->exists($exportOperation->file_path)) {
+            return $this->apiResponse(__('message.MESSAGE.EXPORT_NOT_READY'), 409, false);
+        }
+
+        $filename = $exportOperation->file_name ?: basename($exportOperation->file_path);
+
+        return response()->download(
+            Storage::disk('imports')->path($exportOperation->file_path),
+            $filename,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+
+    public function cancel(int $id): JsonResponse
+    {
+        $user = auth()->user();
+        $baseQuery = Import::whereOperationType(FileOperationType::PRODUCT_EXPORT);
+        if ($user && ! $user->hasRole(Role::SUPER_ADMIN)) {
+            $baseQuery->where('created_by', $user->id);
+        }
+        $exportOperation = $baseQuery
+            ->select(['id', 'status', 'created_by'])
+            ->findOrFail($id);
+
+        $this->authorize('cancel', $exportOperation);
+
+        if (in_array($exportOperation->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true)) {
+            return $this->apiResponse(__('message.MESSAGE.IMPORT_CANNOT_CANCEL'), 409, false);
+        }
+
+        $this->heartbeat($exportOperation->id)->write('cancel', ['cancelled_at' => now()->toIso8601String()]);
+
+        $this->broadcastFileOperationCancelling(
+            FileOperationEvent::PRODUCT_EXPORT_CANCELLING,
+            'product-export',
+            $exportOperation->id,
+            'Product export cancelling.'
+        );
+
+        try {
+            $affected = Import::where('id', $exportOperation->id)
+                ->whereIn('status', ['pending', 'processing'])
+                ->update(['status' => 'cancelled']);
+
+            if ($affected === 0) {
+                $exportOperation->refresh();
+                if ($exportOperation->isTerminal()) {
+                    return $this->apiResponse(__('message.MESSAGE.IMPORT_CANNOT_CANCEL'), 409, false);
+                }
+            } else {
+                $exportOperation->refresh();
+            }
+        } catch (QueryException $e) {
+            report($e);
+        }
+
+        $this->broadcastFileOperationTerminal(
+            FileOperationEvent::PRODUCT_EXPORT_CANCELLED,
+            'product-export',
+            $exportOperation->id,
+            'cancelled',
+            false,
+            ['progress' => 100.0, 'download_available' => false]
+        );
+
+        return $this->apiResponse(__('message.MESSAGE.IMPORT_CANCELLED_SUCCESSFULLY'), 200, true, [
+            'export_id' => $exportOperation->id,
+            'status' => 'cancelled',
+        ]);
+    }
+}

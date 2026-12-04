@@ -173,3 +173,15 @@ parameters:
                 - method.notFound
                 - identical.alwaysFalse
             path: app/Services/General/ProductService.php
+        # Parity port of the legacy product export sheets and job (K6c): the exporters read the
+        # magic Product/ProductVariant attributes line for line, and the job keeps the legacy
+        # guards PHPStan proves always true. Behaviour is pinned by
+        # tests/Feature/Product/ProductExportTest.php (docs/specs/catalog/tickets/K6c-products-export.md).
+        -
+            identifier: property.notFound
+            paths:
+                - Modules/Product/app/Exports/Sheets/ProductsSheetExport.php
+                - Modules/Product/app/Exports/Sheets/ProductVariantsSheetExport.php
+        -
+            identifier: if.alwaysTrue
+            path: Modules/Product/app/Jobs/ExportProductsJob.php
