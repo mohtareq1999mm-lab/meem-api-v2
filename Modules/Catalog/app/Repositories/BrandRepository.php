@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 // extends the Prettus BaseRepository, which v2 does not ship (ADR 0024). The port is
 // a plain class exposing the query builder plus the two inherited helpers the legacy
 // repository actually used (create, findOrFail).
-// Deviation S2: the `products` sync is stripped until products land (K6).
+// K6b restores the K1 S2 `products` sync (legacy lines 58-61 and 92-95).
 class BrandRepository
 {
     use MediaManager;
@@ -55,6 +55,11 @@ class BrandRepository
 
             $brand = Brand::query()->create($data);
 
+            if ($request->has('products')) {
+                $products = array_filter(array_map('intval', (array) $request->products), fn ($id) => $id > 0);
+                $brand->products()->sync($products);
+            }
+
             if ($request->has('image-desktop')) {
                 if (! $this->uploadSingleImage($request, 'image-desktop', $brand, 'brands-desktop', 'brands')) {
                     throw new HttpException(422, 'Logo upload failed, please check the file format or size.');
@@ -85,6 +90,10 @@ class BrandRepository
                 $data['slug'] = $this->makeSlug($request, 'slug', $brand->id);
             }
             $brand->update($data);
+            if ($request->has('products')) {
+                $products = array_filter(array_map('intval', (array) $request->products), fn ($id) => $id > 0);
+                $brand->products()->sync($products);
+            }
 
             if ($request->has('image-desktop')) {
                 if (! $this->updateSingleImage($request, 'image-desktop', $brand, 'brands-desktop', 'brands')) {

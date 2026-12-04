@@ -3,6 +3,7 @@
 namespace Modules\Product\Http\Resources;
 
 use App\Http\Resources\Resource;
+use App\Services\General\ProductService;
 use App\Services\Tax\ProductTaxPresenter;
 use App\Traits\HasChannelFilter;
 use Modules\Catalog\Http\Resources\BrandResource;
@@ -12,9 +13,10 @@ class ProductResource extends Resource
 {
     use HasChannelFilter;
 
-    // S18: legacy ProductService::STOREFRONT_DISPLAY_LIMIT (App\Services\General\ProductService line 36);
-    // the service itself is K6b, so the constant lives here until then.
-    public const STOREFRONT_DISPLAY_LIMIT = 8;
+    // K6b lifted S18: the constant lives on the ported ProductService
+    // (legacy App\Services\General\ProductService line 36); this alias keeps the
+    // admin payload key and the K6a callers unchanged.
+    public const STOREFRONT_DISPLAY_LIMIT = ProductService::STOREFRONT_DISPLAY_LIMIT;
 
     public function toArray($request): array
     {

@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 //
 // Deviation S4 (docs/specs/catalog/tickets/K2-categories.md): the Prettus
 // BaseRepository base class is not ported (ADR 0024).
-// Deviation S5: the `products` sync is stripped until K6.
+// K6b restores the K2 S5 `products` sync (legacy lines 64-66 and 112-114).
 class CategoryRepository
 {
     use MediaManager;
@@ -55,6 +55,10 @@ class CategoryRepository
             $data = $request->only($this->dataArray);
 
             $category = Category::query()->create($data);
+
+            if ($request->has('products')) {
+                $category->products()->sync($request->products);
+            }
 
             if ($request->has('image-desktop')) {
                 if (! $this->uploadSingleImage($request, 'image-desktop', $category, 'categories-desktop', 'categories')) {
@@ -99,6 +103,9 @@ class CategoryRepository
                 if (! $this->updateSingleImage($request, 'image-mobile', $category, 'categories-mobile', 'categories')) {
                     throw new HttpException(422, 'Logo upload failed, please check the file format or size.');
                 }
+            }
+            if ($request->has('products')) {
+                $category->products()->sync($request->products);
             }
             DB::commit();
 

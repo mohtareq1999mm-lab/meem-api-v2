@@ -29,7 +29,7 @@ use Modules\Catalog\Services\CategoryHierarchyService;
 // (legacy packages/marvel/src/Http/Controllers/CategoryController.php lines 29-221).
 //
 // Deviations (docs/specs/catalog/tickets/K2-categories.md):
-// S4 Prettus base class not ported (ADR 0024); S5 products stripped until K6.
+// S4 Prettus base class not ported (ADR 0024); K6b restores the K2 S5 products loads, counts and sort key.
 // The bulk-delete trio (legacy lines 223-314) is ported here on the shared
 // file-operation foundation (K2b, ADR 0043).
 class CategoryController extends CoreController
@@ -63,7 +63,7 @@ class CategoryController extends CoreController
         $order = $request->order;
         $sortedBy = $request->sortedBy ?? 'asc';
 
-        $categoriesQuery = $this->repository->query()->with(['parent']);
+        $categoriesQuery = $this->repository->query()->with(['parent'])->withCount(['products']);
 
         if ($featureCategory) {
             $categoriesQuery = $categoriesQuery->where('is_featured', true);
@@ -75,9 +75,7 @@ class CategoryController extends CoreController
                 $categoriesQuery = $categoriesQuery->where('active_nav', false);
             }
         }
-        // Deviation S5: 'products_count' is not an accepted sort key until K6,
-        // because the count it sorts on is the products relation.
-        if ($order && in_array($order, ['id', 'name', 'slug', 'created_at', 'updated_at', 'level'])) {
+        if ($order && in_array($order, ['id', 'name', 'slug', 'products_count', 'created_at', 'updated_at', 'level'])) {
             $categoriesQuery = $categoriesQuery->orderBy($order, $sortedBy === 'desc' ? 'desc' : 'asc');
         }
         if ($parent) {
@@ -145,6 +143,7 @@ class CategoryController extends CoreController
     {
         try {
             $category = $this->repository->saveCategory($request);
+            $category->load('products');
             $this->flushTag(FrontendResource::CATEGORIES->value);
 
             return $this->apiResponse(CATEGORY_CREATED_SUCCESSFULLY, 200, true, CategoryResource::make($category));
@@ -157,7 +156,8 @@ class CategoryController extends CoreController
     {
         try {
             $category = $this->repository->query()
-                ->with(['parent'])
+                ->with(['parent', 'products'])
+                ->withCount('products')
                 ->where('id', $id)->firstOrFail();
             app(CategoryHierarchyService::class)->loadDirectChildren($category, true);
 
@@ -184,7 +184,10 @@ class CategoryController extends CoreController
     {
         $category = $this->repository->findOrFail((int) $request->id);
 
-        return $this->repository->updateCategory($request, $category);
+        $category = $this->repository->updateCategory($request, $category);
+        $category->load('products');
+
+        return $category;
     }
 
     public function destroy(string $id): JsonResponse

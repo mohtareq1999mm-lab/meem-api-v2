@@ -6,8 +6,10 @@ use App\Enums\DiscountType;
 use App\Enums\ItemType;
 use App\Models\ProductBarcode;
 use App\Models\Scopes\FastShippingScope;
+use App\Services\General\ProductFilter;
 use App\Services\Pricing\ProductPricingService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -337,5 +339,17 @@ class Product extends Model implements HasMedia
                 $q->where($field, 'like', "%$term%");
             }
         });
+    }
+
+    /**
+     * Legacy Product.php lines 720-723 (S23: the ProductFilter is the K6b port).
+     *
+     * @param  Builder<Product>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Product>
+     */
+    public function scopeFilter($query, array $filters)
+    {
+        return app(ProductFilter::class)->apply($query, $filters);
     }
 }

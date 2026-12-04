@@ -13,8 +13,8 @@ resource and `update-brand` on reorder, plus the storefront reads
 lines 72-73, middleware `api` + `throttle:public-api`).
 
 Brands import/export (legacy lines 160-169) is K4, a separate ticket. The storefront
-`GET /api/v1/general/brands-products` (legacy line 74) is products-only and lands with K6
-(deviation S3).
+`GET /api/v1/general/brands-products` (legacy line 74) is products-only and landed with K6b
+(deviation S3, lifted).
 
 ## Port log (legacy source → v2 target)
 
@@ -36,16 +36,16 @@ Brands import/export (legacy lines 160-169) is K4, a separate ticket. The storef
 | `packages/marvel/database/migrations/2026_05_09_000001_create_brands_table.php` | full | `Modules/Catalog/database/migrations/2026_12_03_000001_create_brands_table.php` |
 | `config/filesystems.php` (`brands` disk) | 98-103 | `config/filesystems.php` |
 
-The legacy `brand_product` migration (2026_05_09_000002) is not ported; it comes back with the
-products relation in K6 (S2).
+The legacy `brand_product` migration (2026_05_09_000002) was not ported by K1; it arrived with
+the products tables in K6a and the relation in K6b (S2, lifted).
 
 ## Deviations (numbered, owner rule)
 
 | # | Deviation | Legacy reference |
 |---|---|---|
 | S1 | The Prettus `BaseRepository` base class is not ported (ADR 0024). `BrandRepository` is a plain class that exposes `query()` and the two inherited helpers the legacy repository used (`create` → `Brand::query()->create`, `findOrFail`), and the controller asks for the query builder explicitly instead of calling model scopes on the repository. Behaviour of the routed methods is unchanged. | `Database/Repositories/BrandRepository.php` 14-47; `BaseRepository.php` |
-| S2 | The `products` relation is stripped until K6: the `Brand::products()` belongsToMany, the `products` / `products.*` rules in the create and update requests, the `products()->sync()` calls in `saveBrand`/`updateBrand`, the `load('products')` calls in store/update/show, and the `products` block of the admin `BrandResource`. | `Brand.php` 56-62; `BrandCreateRequest.php` 37-38; `BrandUpdateRequest.php` 38-39; `BrandRepository.php` 58-61, 92-95; `BrandController.php` 82, 95, 97, 110; `BrandResource.php` 30-40 |
-| S3 | The storefront products-through-brand path is not ported until K6: the route `GET /api/v1/general/brands-products`, `General\BrandController::getBrandsProductsByQtySet`, `BrandService::getBrandsProductsByQtySet`, the `HasChannelFilter` usage, the product pricing enrichment (`ProductService::enrichCollectionWithPricing`, `CurrencyService`), `BrandProductResource`, and the products eager-load inside `BrandService::getBrandBySlug`. The admin brand `update`/`store` responses therefore carry no `products` key, and `brands-products` answers 404 (the `{slug}` route catches the path). | `routes/api.php` 74; `Api/General/BrandController.php` 48-65; `BrandService.php` 38-74; `Resources/Brand/BrandResource.php` 22-24 |
+| S2 | **Lifted by K6b (2026-12-04).** The `products` relation was stripped until K6: the `Brand::products()` belongsToMany, the `products` / `products.*` rules in the create and update requests, the `products()->sync()` calls in `saveBrand`/`updateBrand`, the `load('products')` calls in store/update/show, and the `products` block of the admin `BrandResource`. | `Brand.php` 56-62; `BrandCreateRequest.php` 37-38; `BrandUpdateRequest.php` 38-39; `BrandRepository.php` 58-61, 92-95; `BrandController.php` 82, 95, 97, 110; `BrandResource.php` 30-40 |
+| S3 | **Lifted by K6b (2026-12-04).** The storefront products-through-brand path was not ported until K6: the route `GET /api/v1/general/brands-products`, `General\BrandController::getBrandsProductsByQtySet`, `BrandService::getBrandsProductsByQtySet`, the `HasChannelFilter` usage, the product pricing enrichment (`ProductService::enrichCollectionWithPricing`, `CurrencyService`), `BrandProductResource`, and the products eager-load inside `BrandService::getBrandBySlug`. The admin brand `update`/`store` responses therefore carry no `products` key, and `brands-products` answers 404 (the `{slug}` route catches the path). | `routes/api.php` 74; `Api/General/BrandController.php` 48-65; `BrandService.php` 38-74; `Resources/Brand/BrandResource.php` 22-24 |
 | S4 | `spatie/eloquent-sortable` is installed in v2 (^5.0) rather than copied by hand, so `SortableTrait`, `ordered()` and `setNewOrder()` stay identical. This is an addition, not a strip, and is recorded in ADR 0042. | `composer.json` 36; `Brand.php` 8-9, 24-27; `BrandRepository.php` 119 |
 
 ## Pinned legacy quirks (each covered by a test)

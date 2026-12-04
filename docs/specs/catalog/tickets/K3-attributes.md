@@ -35,7 +35,7 @@ registered in either route file and are not ported.
 | # | Deviation | Legacy reference |
 |---|---|---|
 | S4 | The Prettus `BaseRepository` base class is not ported (ADR 0024). `AttributeRepository` is a plain class exposing `query()` and `findOrFail()`, as in K1 and K2. | `Database/Repositories/AttributeRepository.php` 18-46 |
-| S7 | The `AttributeValue::productVariants()` belongsToMany through `attribute_product` is stripped until K6, and with it the `attribute_product` table. Nothing on the routed path reads it. | `Database/Models/AttributeValue.php` 44-50 |
+| S7 | **Lifted by K6b (2026-12-04).** The `AttributeValue::productVariants()` belongsToMany through `attribute_product` was stripped until K6, and with it the `attribute_product` table. Nothing on the routed path reads it. | `Database/Models/AttributeValue.php` 44-50 |
 | S8 | `cviebrock/eloquent-sluggable` is installed in v2 (`^13.0`) rather than hand-written, so both models keep their exact legacy slug behaviour. This is an addition, not a strip; recorded in ADR 0043. | `packages/marvel/composer.json` 21; `Attribute.php` 13, 25-33; `AttributeValue.php` 14, 22-38 |
 
 ## Pinned legacy quirks (each covered by a test)

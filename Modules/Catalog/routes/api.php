@@ -41,12 +41,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
 /*
  * Storefront brand reads: legacy routes/api.php lines 72-73, inside the
  * `v1/general` group with the `api` + `throttle:public-api` middleware.
- * Line 74 (`brands-products`) is products-only and lands with K6 (deviation S3
- * in docs/specs/catalog/tickets/K1-brands.md).
+ * Line 74 (`brands-products`, K1 S3) is restored by K6b.
  */
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
     Route::get('categories', [GeneralCategoryController::class, 'index']);
     Route::get('categories/{slug}', [GeneralCategoryController::class, 'getCategoryBySlug']);
     Route::get('brands', [GeneralBrandController::class, 'index']);
     Route::get('brands/{slug}', [GeneralBrandController::class, 'getBrandBySlug']);
+    Route::get('brands-products', [GeneralBrandController::class, 'getBrandsProductsByQtySet']);
 });

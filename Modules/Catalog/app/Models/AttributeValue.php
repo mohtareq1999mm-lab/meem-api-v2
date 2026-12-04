@@ -5,12 +5,12 @@ namespace Modules\Catalog\Models;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Modules\Product\Models\ProductVariant;
 use Spatie\Translatable\HasTranslations;
 
 // Parity port of Marvel\Database\Models\AttributeValue
 // (legacy packages/marvel/src/Database/Models/AttributeValue.php lines 11-51).
-// Deviation S7 (docs/specs/catalog/tickets/K3-attributes.md): the
-// `productVariants()` belongsToMany through attribute_product is stripped until K6.
 /**
  * @property int $id
  * @property array<string, string>|string $value
@@ -50,5 +50,15 @@ class AttributeValue extends Model
     public function attribute(): BelongsTo
     {
         return $this->belongsTo(Attribute::class, 'attribute_id');
+    }
+
+    /**
+     * K6b restores the K3 S7 relation (legacy AttributeValue.php lines 54-57).
+     *
+     * @return BelongsToMany<ProductVariant, $this>
+     */
+    public function productVariants(): BelongsToMany
+    {
+        return $this->belongsToMany(ProductVariant::class, 'attribute_product', 'attribute_value_id', 'product_variant_id');
     }
 }

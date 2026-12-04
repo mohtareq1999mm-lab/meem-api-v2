@@ -8,10 +8,7 @@ use Modules\Catalog\Models\Category;
 
 // Parity port of App\Services\General\CategoryHierarchyService
 // (legacy app/Services/General/CategoryHierarchyService.php lines 8-158).
-//
-// Deviation S6 (docs/specs/catalog/tickets/K2-categories.md): the
-// `withCount('products')` calls in loadRecursiveChildren/loadDirectChildren are
-// stripped until K6.
+// K6b restores the K2 S6 `withCount('products')` calls (legacy lines 107 and 133).
 class CategoryHierarchyService
 {
     public function calculateLevel(?int $parentId): int
@@ -112,6 +109,7 @@ class CategoryHierarchyService
             }
 
             $query = Category::query()
+                ->withCount('products')
                 ->whereIn('parent_id', $parentIds)
                 ->orderBy('id');
 
@@ -137,7 +135,7 @@ class CategoryHierarchyService
 
     public function loadDirectChildren(Category $category, bool $activeOnly = false): Category
     {
-        $query = $category->children();
+        $query = $category->children()->withCount('products');
 
         if ($activeOnly) {
             // The legacy `active()` scope body, applied on the relation query.

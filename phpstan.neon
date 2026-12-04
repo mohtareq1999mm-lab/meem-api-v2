@@ -161,3 +161,15 @@ parameters:
                 - Modules/Product/app/Models/ProductVariant.php
                 - app/Services/Pricing/ProductPricingService.php
                 - app/Services/Tax/ProductTaxPresenter.php
+        # Parity port of the legacy storefront product reads (K6b): the service keeps the legacy
+        # query shape, so it reads magic Product/Brand/Tag/Category attributes, calls the model
+        # scopes through relations whose generic Larastan cannot resolve, and keeps a redundant
+        # null guard line for line. Behaviour is pinned by tests/Feature/Product
+        # (docs/specs/catalog/tickets/K6b-products-public.md).
+        -
+            identifiers:
+                - argument.type
+                - property.notFound
+                - method.notFound
+                - identical.alwaysFalse
+            path: app/Services/General/ProductService.php

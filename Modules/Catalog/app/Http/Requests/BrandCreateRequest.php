@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 // Parity port of Marvel\Http\Requests\BrandCreateRequest
 // (legacy packages/marvel/src/Http/Requests/BrandCreateRequest.php lines 10-45).
-// Deviation S2: the `products` / `products.*` rules are stripped until K6.
+// K6b restores the `products` / `products.*` rules (K1 S2 / K2 S5).
 class BrandCreateRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,7 +18,7 @@ class BrandCreateRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, mixed>>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
@@ -30,6 +30,8 @@ class BrandCreateRequest extends FormRequest
             'details' => ['sometimes', 'array'],
             'details.*' => ['required_with:details', 'string', 'min:3', 'max:2500'],
             'status' => ['sometimes', 'in:1,0'],
+            'products' => 'sometimes|array',
+            'products.*' => 'integer|exists:products,id',
         ];
     }
 

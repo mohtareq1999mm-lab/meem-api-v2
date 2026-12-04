@@ -2,6 +2,8 @@
 
 namespace Modules\Catalog\Services;
 
+use App\Services\General\ProductService;
+use App\Traits\HasChannelFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -9,23 +11,23 @@ use Modules\Catalog\Models\Category;
 
 // Parity port of App\Services\General\CategoryService
 // (legacy app/Services/General/CategoryService.php lines 11-108).
-//
-// Deviation S5 (docs/specs/catalog/tickets/K2-categories.md): the
-// `withCount('products')`, the products eager-load, the `HasChannelFilter` usage
-// and the pricing enrichment are stripped until K6. `pest_category` therefore
-// orders by id like the default branch does.
+// K6b restores the K2 S5 `withCount('products')`, products eager-load, `HasChannelFilter`
+// usage, pricing enrichment and `pest_category` ordering.
 class CategoryService
 {
+    use HasChannelFilter;
+
     private const ALLOWED_ORDER_DIRECTIONS = ['asc', 'desc'];
 
     public function paginate(Request $request)
     {
         $limit = $this->getLimit($request);
         $term = trim((string) $request->get('search', ''));
+        $pestCategory = $request->query('pest_category', false);
         $parent = $request->query('parent', false);
         $categoriesId = $request->query('categoriesId');
         $order = $this->resolveOrder($request);
-        $query = Category::query()->active()->with('media');
+        $query = Category::query()->active()->withCount(['products' => fn ($q) => $q->active()])->with('media');
 
         if (! empty($categoriesId)) {
             $ids = is_array($categoriesId) ? $categoriesId : explode(',', (string) $categoriesId);
@@ -47,23 +49,35 @@ class CategoryService
             $query->whereNull('parent_id');
         }
 
-        $query->orderBy('id', $order);
+        if ($pestCategory) {
+            $query->orderBy('products_count', $order);
+        } else {
+            $query->orderBy('id', $order);
+        }
 
         return $query->paginate($limit);
     }
 
     public function getBySlug($slug): ?Category
     {
-        return Category::query()
+        $category = Category::query()
             ->active()
             ->with([
+                'products' => fn ($q) => $q->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq)),
                 'children' => function ($query) {
                     // The legacy `active()` scope body, applied on the relation query.
-                    $query->where('status', 1);
+                    $query->where('status', 1)->withCount(['products' => fn ($q) => $q->active()]);
                 },
             ])
+            ->withCount(['products' => fn ($q) => $q->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq))])
             ->where('slug', $slug)
             ->first();
+
+        if ($category) {
+            app(ProductService::class)->enrichCollectionWithPricing($category->products);
+        }
+
+        return $category;
     }
 
     private function applyTranslatableLike(Builder $query, string $field, string $term, string $locale): void

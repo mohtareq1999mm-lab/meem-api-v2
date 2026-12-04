@@ -22,7 +22,7 @@ use Modules\Catalog\Repositories\BrandRepository;
 //
 // Deviations recorded in docs/specs/catalog/tickets/K1-brands.md:
 // S1: the repository is a plain class, so the query builder is asked for explicitly.
-// S2: `$brand->load('products')` on store/update/show is stripped until K6.
+// K6b restores the K1 S2 `products` loads on store/update/show.
 class BrandController extends CoreController
 {
     use ApiResponse, HasCache;
@@ -86,6 +86,7 @@ class BrandController extends CoreController
     {
         try {
             $brand = $this->repository->saveBrand($request);
+            $brand->load('products');
             $this->flushTag(FrontendResource::BRANDS->value);
 
             return $this->apiResponse(BRAND_CREATED_SUCCESSFULLY, 201, true, BrandResource::make($brand));
@@ -98,9 +99,9 @@ class BrandController extends CoreController
     {
         try {
             if (is_numeric($params)) {
-                $brand = $this->repository->query()->where('id', (int) $params)->firstOrFail();
+                $brand = $this->repository->query()->with('products')->where('id', (int) $params)->firstOrFail();
             } else {
-                $brand = $this->repository->query()->where('slug', $params)->firstOrFail();
+                $brand = $this->repository->query()->with('products')->where('slug', $params)->firstOrFail();
             }
 
             return $this->apiResponse(FETCH_DATA_SUCCESSFULLY, 200, true, BrandResource::make($brand));
@@ -114,6 +115,7 @@ class BrandController extends CoreController
         try {
             $request->merge(['id' => $id]);
             $brand = $this->brandUpdate($request);
+            $brand->load('products');
             $this->flushTag(FrontendResource::BRANDS->value);
 
             return $this->apiResponse(BRAND_UPDATED_SUCCESSFULLY, 200, true, BrandResource::make($brand));
