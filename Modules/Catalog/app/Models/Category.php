@@ -5,10 +5,12 @@ namespace Modules\Catalog\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Modules\Catalog\Services\CategoryHierarchyService;
+use Modules\Product\Models\Product;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Translatable\HasTranslations;
@@ -16,9 +18,8 @@ use Spatie\Translatable\HasTranslations;
 // Parity port of Marvel\Database\Models\Category
 // (legacy packages/marvel/src/Database/Models/Category.php lines 16-111).
 //
-// Deviation S5 (docs/specs/catalog/tickets/K2-categories.md): the `products()`
-// belongsToMany relation is stripped until the products ticket (K6) creates the
-// products table and the category_product pivot.
+// K6b restores the K2 S5 `products()` relation (the products table and the
+// category_product pivot exist since K6a).
 /**
  * @property int $id
  * @property array<string, string>|string $name
@@ -115,5 +116,15 @@ class Category extends Model implements HasMedia
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id', 'id');
+    }
+
+    /**
+     * K6b restores the K2 S5 relation (legacy Category.php lines 92-95).
+     *
+     * @return BelongsToMany<Product, $this>
+     */
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'category_product');
     }
 }

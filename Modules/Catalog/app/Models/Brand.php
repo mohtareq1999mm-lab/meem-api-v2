@@ -4,8 +4,10 @@ namespace Modules\Catalog\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Modules\Product\Models\Product;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Spatie\MediaLibrary\HasMedia;
@@ -14,10 +16,6 @@ use Spatie\Translatable\HasTranslations;
 
 // Parity port of Marvel\Database\Models\Brand
 // (legacy packages/marvel/src/Database/Models/Brand.php lines 16-72).
-//
-// Deviation S2 (docs/specs/catalog/tickets/K1-brands.md): the `products()`
-// belongsToMany relation is stripped until the products ticket (K6) creates the
-// products table and the brand_product pivot.
 class Brand extends Model implements HasMedia, Sortable
 {
     use HasTranslations, InteractsWithMedia, SoftDeletes, SortableTrait;
@@ -64,5 +62,15 @@ class Brand extends Model implements HasMedia, Sortable
                 $brand->slug = $enName ? Str::slug($enName) : null;
             }
         });
+    }
+
+    /**
+     * K6b restores the K1 S2 relation (legacy Brand.php lines 59-62).
+     *
+     * @return BelongsToMany<Product, $this>
+     */
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'brand_product', 'brand_id', 'product_id');
     }
 }

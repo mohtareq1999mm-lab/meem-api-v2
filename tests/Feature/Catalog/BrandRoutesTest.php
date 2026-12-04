@@ -302,8 +302,10 @@ it('answers 404 for an unknown storefront brand', function () {
     $this->getJson('/api/v1/general/brands/nope')->assertNotFound();
 });
 
-it('does not serve the products-only storefront route until K6', function () {
-    // Deviation S3: /api/v1/general/brands-products (legacy routes/api.php line 74)
-    // is not registered; the {slug} route catches the path and answers 404.
-    $this->getJson('/api/v1/general/brands-products')->assertNotFound();
+it('serves the products-only storefront route again (K6b lifted deviation S3)', function () {
+    // Deviation S3 was lifted by K6b: /api/v1/general/brands-products
+    // (legacy routes/api.php line 74) is registered again.
+    brandMake(['slug' => 'bs', 'status' => true]);
+
+    $this->getJson('/api/v1/general/brands-products')->assertOk()->assertJsonStructure(['data']);
 });

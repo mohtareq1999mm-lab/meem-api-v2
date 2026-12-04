@@ -7,8 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 // Parity port of App\Http\Resources\Category\CategoryHomeResource
 // (legacy app/Http/Resources/Category/CategoryHomeResource.php lines 8-31).
-// Deviation S5: `products_count` is omitted until K6 (the legacy `whenCounted`
-// only renders when the products relation is counted).
+// K6b restores the K2 S5 `products_count`.
 class CategoryHomeResource extends JsonResource
 {
     public function toArray(Request $request): array
@@ -22,6 +21,7 @@ class CategoryHomeResource extends JsonResource
                 'desktop' => $this->getFirstMediaUrl('categories-desktop'),
                 'mobile' => $this->getFirstMediaUrl('categories-mobile'),
             ],
+            'products_count' => $this->whenCounted('products'),
             $this->mergeWhen($this->getTranslation('details', app()->getLocale()), [
                 'details' => $this->getTranslation('details', app()->getLocale()),
             ]),

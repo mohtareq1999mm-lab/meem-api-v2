@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 // Parity port of Marvel\Http\Requests\CategoryCreateRequest
 // (legacy packages/marvel/src/Http/Requests/CategoryCreateRequest.php lines 12-64).
-// Deviation S5: the `products` / `products.*` rules are stripped until K6.
+// K6b restores the `products` / `products.*` rules (K1 S2 / K2 S5).
 class CategoryCreateRequest extends FormRequest
 {
     public function authorize(): bool
@@ -35,7 +35,7 @@ class CategoryCreateRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, mixed>>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
@@ -47,6 +47,8 @@ class CategoryCreateRequest extends FormRequest
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
             'details' => ['sometimes', 'string', 'min:3', 'max:2500'],
             'active_nav' => ['sometimes', 'boolean'],
+            'products' => 'sometimes|array',
+            'products.*' => 'exists:products,id',
         ];
     }
 

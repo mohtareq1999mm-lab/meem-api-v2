@@ -34,7 +34,7 @@ before the apiResource, in legacy order. Note legacy `products/bulk-delete` is *
 | S15 | ItemTypePolicy order/asset history check; order, fulfillment and location guards in variant replacement (tables not in v2; digital assets return in K6d) | Repository update; `ItemTypePolicy` |
 | S16 | flash sales: relation, `flash_sale` filter, request keys, pricing leg returns null | Controller 177-182 |
 | S17 | `type_id`, `shop_id`, Type/shop relations | Requests, Product model |
-| S18 | `STOREFRONT_DISPLAY_LIMIT` constant lives on `ProductResource` until K6b ports ProductService | `ProductService` line 36 |
+| S18 | **Lifted by K6b (2026-12-04).** `STOREFRONT_DISPLAY_LIMIT` lived on `ProductResource` until K6b ported ProductService; the constant is now on `App\Services\General\ProductService` and `ProductResource` aliases it | `ProductService` line 36 |
 | S19 | `show` does not load `related_products`, `reviews`; reviews, wishlist, availability relations stripped | Controller 337-358 |
 | S20 | Not-found maps to `MarvelException(NOT_FOUND)` (404) because `MarvelNotFoundException` is not ported | Controller 360-368 |
 | S21 | Prettus base class not ported (ADR 0024 pattern) | Repository |

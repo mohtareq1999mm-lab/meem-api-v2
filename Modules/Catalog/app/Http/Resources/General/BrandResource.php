@@ -4,14 +4,15 @@ namespace Modules\Catalog\Http\Resources\General;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Modules\Product\Http\Resources\General\BrandProductResource;
 
 // Parity port of App\Http\Resources\Brand\BrandResource
 // (legacy app/Http/Resources/Brand/BrandResource.php lines 9-27).
-// Deviation S3: the `products` block (BrandProductResource) is stripped until K6.
+// K6b restores the K1 S3 `products` block (BrandProductResource).
 class BrandResource extends JsonResource
 {
     /**
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function toArray(Request $request): array
     {
@@ -24,6 +25,9 @@ class BrandResource extends JsonResource
                 'mobile' => $this->getFirstMediaUrl('brands-mobile'),
             ],
             'status' => (bool) $this->status,
+            $this->mergeWhen($this->relationLoaded('products'), [
+                'products' => BrandProductResource::collection($this->products),
+            ]),
         ];
     }
 }

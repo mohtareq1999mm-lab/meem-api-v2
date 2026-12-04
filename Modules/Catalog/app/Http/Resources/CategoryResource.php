@@ -7,8 +7,7 @@ use Illuminate\Http\Request;
 
 // Parity port of Marvel\Http\Resources\CategoryResource
 // (legacy packages/marvel/src/Http/Resources/CategoryResource.php lines 8-59).
-// Deviation S5: the `products` block is stripped until K6, and `products_count`
-// stays 0 because the products relation is not counted yet.
+// K6b restores the K2 S5 `products` block.
 class CategoryResource extends Resource
 {
     public function toArray(Request $request): array
@@ -40,6 +39,17 @@ class CategoryResource extends Resource
             ]),
             $this->mergeWhen($this->relationLoaded('children') && $this->children->isNotEmpty(), [
                 'children' => ChildrenCategoryResource::collection($this->children),
+            ]),
+            $this->mergeWhen($this->relationLoaded('products'), [
+                'products' => $this->products->map(fn ($product) => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                    'status' => $product->status,
+                    'image' => [
+                        'thumbnail' => $product->getFirstMediaUrl('products'),
+                    ],
+                ]),
             ]),
         ];
     }

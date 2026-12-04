@@ -10,7 +10,7 @@ use Modules\Catalog\Services\CategoryHierarchyService;
 
 // Parity port of Marvel\Http\Requests\CategoryUpdateRequest
 // (legacy packages/marvel/src/Http/Requests/CategoryUpdateRequest.php lines 13-84).
-// Deviation S5: the `products` / `products.*` rules are stripped until K6.
+// K6b restores the `products` / `products.*` rules (K1 S2 / K2 S5).
 class CategoryUpdateRequest extends FormRequest
 {
     public function authorize(): bool
@@ -36,7 +36,7 @@ class CategoryUpdateRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, mixed>>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
@@ -64,6 +64,8 @@ class CategoryUpdateRequest extends FormRequest
             'details' => ['sometimes', 'string', 'min:3', 'max:2500'],
             'active_nav' => ['sometimes', 'boolean'],
             'status' => ['sometimes', 'in:0,1'],
+            'products' => 'sometimes|array',
+            'products.*' => 'exists:products,id',
         ];
     }
 

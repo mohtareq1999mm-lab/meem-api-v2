@@ -58,8 +58,8 @@ resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
 | K3 | Attributes CRUD (done) | 5 |
 | K4 | Brands import/export | 10 |
 | K5 | Categories import/export | 9 |
-| K6a | Products admin CRUD + bulk-delete + delete-all | 7 |
-| K6b | Products public read | 2 |
+| K6a | Products admin CRUD + bulk-delete + delete-all (done) | 7 |
+| K6b | Products public read + storefront brands-products (done) | 3 |
 | K6c | Products import/export | 11 |
 | K6d | Digital assets | 7 |
 | K6e | Digital entitlements | 5 |
