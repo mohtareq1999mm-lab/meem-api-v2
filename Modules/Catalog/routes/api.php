@@ -24,9 +24,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::apiResource('brands', BrandController::class)->middleware('permission:view-brands|view-brand|create-brand|update-brand|delete-brand|import-brand|export-brand');
 
     // ======================== categories ========================/
-    // Legacy order: the import/export routes (K5) and the bulk-delete trio (K2b)
-    // come before the apiResource; only the feature toggle is registered here.
+    // Legacy order: the import/export routes (K5) and the bulk-delete trio come
+    // before the apiResource, exactly as in the legacy file.
     Route::put('categories/feature', [CategoryController::class, 'addOrRemoveCategoryFromFeature'])->middleware('permission:update-category');
+    Route::post('categories/bulk-delete', [CategoryController::class, 'bulkDelete'])->name('admin.categories.bulk-delete')->middleware('permission:delete-category');
+    Route::get('categories/bulk-delete/{id}', [CategoryController::class, 'bulkDeleteStatus'])->name('admin.categories.bulk-delete.status')->middleware('permission:delete-category');
+    Route::post('categories/bulk-delete/{id}/cancel', [CategoryController::class, 'cancelBulkDelete'])->name('admin.categories.bulk-delete.cancel')->middleware('permission:delete-category');
     Route::apiResource('categories', CategoryController::class)->middleware('permission:view-categories|view-category|create-category|update-category|delete-category');
 
     // ======================== attributes ========================/

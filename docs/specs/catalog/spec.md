@@ -53,7 +53,7 @@ resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
 |---|---|---|
 | K1 | Brands CRUD + reorder | 6 |
 | K2 | Categories CRUD + feature toggle | 6 |
-| K2b | Categories bulk-delete trio (approved, next) | 3 |
+| K2b | Categories bulk-delete trio + file-operation foundation (done) | 3 |
 | K3 | Attributes CRUD (done) | 5 |
 | K4 | Brands import/export | 10 |
 | K5 | Categories import/export | 9 |
