@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Shipping\Http\Controllers\FastShippingController;
 use Modules\Shipping\Http\Controllers\GeneralFastShippingController;
+use Modules\Shipping\Http\Controllers\GeneralPickupLocationController;
+use Modules\Shipping\Http\Controllers\PickupLocationController;
 use Modules\Shipping\Http\Controllers\ShippingPriceController;
 
 /*
@@ -20,6 +22,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // ======================== fast shipping settings ========================/
     Route::get('fast-shipping/settings', [FastShippingController::class, 'getSettings']);
     Route::put('fast-shipping/settings', [FastShippingController::class, 'updateSettings']);
+
+    // ======================== pickup locations (S3) ========================/
+    // Legacy Rest/Routes.php line 200.
+    Route::apiResource('pickup-locations', PickupLocationController::class)->middleware('permission:view-pickup-locations|create-pickup-location|update-pickup-location|delete-pickup-location');
 });
 
 /*
@@ -30,4 +36,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
  */
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
     Route::get('fast-shipping/status', [GeneralFastShippingController::class, 'status']);
+    // S3: legacy routes/api.php lines 124-125.
+    Route::get('pickup-locations', [GeneralPickupLocationController::class, 'index']);
+    Route::get('pickup-locations/{id}', [GeneralPickupLocationController::class, 'show'])->whereNumber('id');
 });
