@@ -63,7 +63,7 @@ it('lists with the 13-key envelope and ids and slugs filters', function () {
 
     expect($this->getJson("/api/v1/tags?ids={$a->id}")->json('data.total'))->toBe(1)
         ->and($this->getJson('/api/v1/tags?slugs=beta')->json('data.total'))->toBe(1)
-        ->and($this->getJson('/api/v1/tags?limit=1')->json('data'))->toHaveCount(1);
+        ->and($this->getJson('/api/v1/tags?limit=1')->json('data.data'))->toHaveCount(1);
 });
 
 it('creates a tag with generated slug, products and image', function () {
