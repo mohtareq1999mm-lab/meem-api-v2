@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Modules\Access\Database\Seeders\PermissionSeeder;
+use Modules\Cms\Database\Seeders\StaticPageSeeder;
 use Modules\Users\Models\User;
 
 class DatabaseSeeder extends Seeder
@@ -21,6 +22,7 @@ class DatabaseSeeder extends Seeder
         // (settings, payment gateways, currencies) belong to modules that do not exist yet.
         $this->call([
             PermissionSeeder::class,
+            StaticPageSeeder::class,
         ]);
 
         // User::factory(10)->create();

@@ -9,10 +9,12 @@ use Modules\Cms\Http\Controllers\General\ContentPageController as GeneralContent
 use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
+use Modules\Cms\Http\Controllers\General\StaticPageController as GeneralStaticPageController;
 use Modules\Cms\Http\Controllers\HeroController;
 use Modules\Cms\Http\Controllers\SectionController;
 use Modules\Cms\Http\Controllers\SectionTypeController;
 use Modules\Cms\Http\Controllers\SliderController;
+use Modules\Cms\Http\Controllers\StaticPageController;
 
 /*
  * M1 banners: parity port of legacy Rest/Routes.php lines 219-221 (admin) and
@@ -56,6 +58,16 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::apiResource('section-types', SectionTypeController::class)->except(['update', 'store', 'destroy']);
     Route::match(['post', 'put', 'patch'], 'section-types/{type}/settings', [SectionTypeController::class, 'updateSettings']);
     Route::get('section-types/{type}/settings', [SectionTypeController::class, 'settings']);
+
+    // ==================================== static pages (M7) ========================/
+    // Legacy Rest/Routes.php lines 376-384. Pages bind by slug; reorder precedes {static_section}.
+    Route::get('static-pages', [StaticPageController::class, 'index']);
+    Route::get('static-pages/{static_page:slug}', [StaticPageController::class, 'show']);
+    Route::put('static-pages/{static_page:slug}', [StaticPageController::class, 'update']);
+    Route::post('static-pages/{static_page:slug}/sections', [StaticPageController::class, 'storeSection']);
+    Route::patch('static-pages/{static_page:slug}/sections/reorder', [StaticPageController::class, 'reorderSections']);
+    Route::put('static-pages/{static_page:slug}/sections/{static_section}', [StaticPageController::class, 'updateSection']);
+    Route::delete('static-pages/{static_page:slug}/sections/{static_section}', [StaticPageController::class, 'destroySection']);
 });
 
 /*
@@ -73,6 +85,9 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     // M5: legacy routes/api.php lines 92-95.
     Route::get('content-pages', [GeneralContentPageController::class, 'index']);
     Route::get('content-pages/{slug}', [GeneralContentPageController::class, 'show']);
+    // M7: legacy routes/api.php lines 96-100.
+    Route::get('static-pages', [GeneralStaticPageController::class, 'index']);
+    Route::get('static-pages/{slug}', [GeneralStaticPageController::class, 'show']);
     // M4: legacy routes/api.php line 113.
     Route::get('faqs', [GeneralFaqController::class, 'index']);
 });

@@ -8,11 +8,15 @@ use Modules\Cms\Models\Hero;
 use Modules\Cms\Models\Section;
 use Modules\Cms\Models\SectionType;
 use Modules\Cms\Models\SectionTypeSetting;
+use Modules\Cms\Models\StaticPage;
+use Modules\Cms\Models\StaticSection;
 use Modules\Cms\Observers\ContentPageObserver;
 use Modules\Cms\Observers\HeroObserver;
 use Modules\Cms\Observers\SectionObserver;
 use Modules\Cms\Observers\SectionTypeObserver;
 use Modules\Cms\Observers\SectionTypeSettingObserver;
+use Modules\Cms\Observers\StaticPageObserver;
+use Modules\Cms\Observers\StaticSectionObserver;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -38,6 +42,8 @@ class EventServiceProvider extends ServiceProvider
         Section::class => [SectionObserver::class],
         SectionType::class => [SectionTypeObserver::class],
         SectionTypeSetting::class => [SectionTypeSettingObserver::class],
+        StaticPage::class => [StaticPageObserver::class],
+        StaticSection::class => [StaticSectionObserver::class],
     ];
 
     /**
