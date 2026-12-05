@@ -21,7 +21,7 @@ class ReviewResource extends JsonResource
                 return $media->getUrl();
             }) : [],
 
-            $this->mergeWhen(auth()->user()?->hasPermissionTo('approve-reviews'), [
+            $this->mergeWhen((bool) auth()->user()?->can('approve-reviews'), [
                 'is_approved' => (bool) $this->approved,
             ]),
         ];
