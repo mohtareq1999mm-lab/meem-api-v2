@@ -10,6 +10,13 @@ use Modules\Product\Exports\Sheets\ProductBarcodesSheetExport;
 use Modules\Product\Exports\Sheets\ProductsSheetExport;
 use Modules\Product\Exports\Sheets\ProductVariantsSheetExport;
 use Modules\Product\Exports\Sheets\TagsSheetExport;
+use Modules\Product\Imports\Sheets\ImagesSheetImport;
+use Modules\Product\Imports\Sheets\ProductBarcodesSheetImport;
+use Modules\Product\Imports\Sheets\ProductBrandsSheetImport;
+use Modules\Product\Imports\Sheets\ProductCategoriesSheetImport;
+use Modules\Product\Imports\Sheets\ProductsSheetImport;
+use Modules\Product\Imports\Sheets\ProductVariantsSheetImport;
+use Modules\Product\Imports\Sheets\TagsSheetImport;
 
 // Parity port of Marvel\Workbook\ProductWorkbookSchema
 // (legacy packages/marvel/src/Workbook/ProductWorkbookSchema.php lines 1-291).
@@ -45,6 +52,7 @@ final class ProductWorkbookSchema
     /**
      * @var array<string, array{
      *     title: string,
+     *     importer: class-string,
      *     exporter: class-string,
      *     key_column: string,
      *     chunk_size: int,
@@ -57,6 +65,7 @@ final class ProductWorkbookSchema
         self::PRODUCTS => [
             'title' => 'products',
             'exporter' => ProductsSheetExport::class,
+            'importer' => ProductsSheetImport::class,
             'key_column' => 'sku',
             'chunk_size' => 1000,
             'headings' => [
@@ -90,6 +99,7 @@ final class ProductWorkbookSchema
         self::PRODUCT_BARCODES => [
             'title' => 'product_barcodes',
             'exporter' => ProductBarcodesSheetExport::class,
+            'importer' => ProductBarcodesSheetImport::class,
             'key_column' => 'product_sku',
             'chunk_size' => 500,
             'headings' => ['product_sku', 'piece_barcode', 'carton_barcode', 'pieces_per_carton'],
@@ -98,6 +108,7 @@ final class ProductWorkbookSchema
         self::PRODUCT_VARIANTS => [
             'title' => 'product_variants',
             'exporter' => ProductVariantsSheetExport::class,
+            'importer' => ProductVariantsSheetImport::class,
             'key_column' => 'product_sku',
             'chunk_size' => 1000,
             'headings' => [
@@ -118,6 +129,7 @@ final class ProductWorkbookSchema
         self::CATEGORIES => [
             'title' => 'categories',
             'exporter' => CategoriesSheetExport::class,
+            'importer' => ProductCategoriesSheetImport::class,
             'key_column' => 'product_sku',
             'chunk_size' => 500,
             'headings' => ['product_sku', 'category_slug'],
@@ -126,6 +138,7 @@ final class ProductWorkbookSchema
         self::BRANDS => [
             'title' => 'brands',
             'exporter' => BrandsSheetExport::class,
+            'importer' => ProductBrandsSheetImport::class,
             'key_column' => 'product_sku',
             'chunk_size' => 500,
             'headings' => ['product_sku', 'brand_slug'],
@@ -134,6 +147,7 @@ final class ProductWorkbookSchema
         self::TAGS => [
             'title' => 'tags',
             'exporter' => TagsSheetExport::class,
+            'importer' => TagsSheetImport::class,
             'key_column' => 'product_sku',
             'chunk_size' => 500,
             'headings' => ['product_sku', 'tag_slug'],
@@ -143,6 +157,7 @@ final class ProductWorkbookSchema
         self::IMAGES => [
             'title' => 'images',
             'exporter' => ImagesSheetExport::class,
+            'importer' => ImagesSheetImport::class,
             'key_column' => 'product_sku',
             'chunk_size' => 200,
             'dispatch_chunk_size' => 500,
@@ -162,6 +177,56 @@ final class ProductWorkbookSchema
     public static function title(string $sheet): string
     {
         return self::definition($sheet)['title'];
+    }
+
+    /**
+     * The sheet importer classes, keyed by sheet. ProductsImport builds one
+     * sheet importer per entry.
+     *
+     * @return array<string, class-string>
+     */
+    public static function importers(): array
+    {
+        $importers = [];
+
+        foreach (self::SHEETS as $key => $definition) {
+            $importers[$key] = $definition['importer'];
+        }
+
+        return $importers;
+    }
+
+    /**
+     * The images sheet carries either a single image column or the legacy
+     * pipe-separated gallery column.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function imageColumns(): array
+    {
+        return ['image', 'images'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<int, string>
+     */
+    public static function imageUrls(array $row): array
+    {
+        [$singleColumn, $pipeColumn] = self::imageColumns();
+
+        if (! empty($row[$singleColumn])) {
+            return [(string) $row[$singleColumn]];
+        }
+
+        if (empty($row[$pipeColumn])) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            'trim',
+            explode('|', (string) $row[$pipeColumn])
+        )));
     }
 
     /**
@@ -220,7 +285,7 @@ final class ProductWorkbookSchema
     }
 
     /**
-     * @return array{title: string, exporter: class-string, key_column: string, chunk_size: int, dispatch_chunk_size?: int, headings: array<int, string>, export_filters: array<int, string>}
+     * @return array{title: string, importer: class-string, exporter: class-string, key_column: string, chunk_size: int, dispatch_chunk_size?: int, headings: array<int, string>, export_filters: array<int, string>}
      */
     private static function definition(string $sheet): array
     {

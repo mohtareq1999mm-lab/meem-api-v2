@@ -1,0 +1,23 @@
+<?php
+
+// Parity port of the legacy config/marvel.php import block
+// (legacy config/marvel.php lines 14-20). v2 has no config/marvel.php, so the
+// import sample paths live in their own file (deviation S34, see
+// docs/specs/catalog/tickets/K6c2-products-import.md). The category and brand
+// sample paths land with their own tickets (K5, K4).
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | Import Sample Files
+    |--------------------------------------------------------------------------
+    |
+    | Paths to the sample Excel files for import templates.
+    | These files are used by the downloadSample endpoints.
+    |
+    */
+
+    'samples' => [
+        'product' => base_path('Modules/Product/resources/products/product-import-sample.xlsx'),
+    ],
+];

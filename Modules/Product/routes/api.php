@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Product\Http\Controllers\General\ProductController as GeneralProductController;
 use Modules\Product\Http\Controllers\ProductController;
 use Modules\Product\Http\Controllers\ProductExportController;
+use Modules\Product\Http\Controllers\ProductImportController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 260-261 and 275 (bulk-delete is POST) (admin products),
@@ -24,6 +25,18 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::get('products/export/{id}', [ProductExportController::class, 'status'])->whereNumber('id')->name('admin.products.export.status')->middleware('permission:export-product');
     Route::get('products/export/{id}/download', [ProductExportController::class, 'download'])->whereNumber('id')->name('admin.products.export.download')->middleware('permission:export-product');
     Route::post('products/export/{id}/cancel', [ProductExportController::class, 'cancel'])->whereNumber('id')->name('admin.products.export.cancel')->middleware('permission:export-product');
+
+    // Products import (K6c2): legacy Rest/Routes.php lines 262 and 268-274.
+    // S35: the import-product gate lives on the routes instead of the legacy
+    // controller constructor, the same v2 convention as the export block above;
+    // the sample route is gated too because the legacy constructor applied the
+    // permission to every method.
+    Route::get('products/import/sample', [ProductImportController::class, 'downloadSample'])->name('admin.products.import.sample')->middleware('permission:import-product');
+    Route::post('products/import', [ProductImportController::class, 'import'])->name('admin.products.import')->middleware('permission:import-product');
+    Route::get('products/import/{id}', [ProductImportController::class, 'status'])->whereNumber('id')->name('admin.products.import.status')->middleware('permission:import-product');
+    Route::post('products/import/{id}/cancel', [ProductImportController::class, 'cancel'])->whereNumber('id')->name('admin.products.import.cancel')->middleware('permission:import-product');
+    Route::post('products/import/{id}/retry', [ProductImportController::class, 'retry'])->whereNumber('id')->name('admin.products.import.retry')->middleware('permission:import-product');
+    Route::get('products/import/{id}/download-errors', [ProductImportController::class, 'downloadErrors'])->whereNumber('id')->name('admin.products.import.download-errors')->middleware('permission:import-product');
 
     Route::apiResource('products', ProductController::class)->middleware('permission:view-products|view-product|create-product|update-product|delete-product');
 });
