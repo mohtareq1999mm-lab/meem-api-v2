@@ -4,6 +4,7 @@ namespace Modules\Marketing\Services\Coupon\Discovery;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Modules\Marketing\Models\Coupon;
 
 // Parity port of legacy app/Services/Coupon/Discovery/AdminCouponFilter.php (all lines).
 
@@ -35,6 +36,10 @@ class AdminCouponFilter
         'PUBLIC_AND_ASSIGNED_AND_TARGETED' => ['is_public' => true, 'has_assignments' => true, 'has_targeting' => true],
     ];
 
+    /**
+     * @param  Builder<Coupon>  $query
+     * @return Builder<Coupon>
+     */
     public static function apply(Builder $query, Request $request): Builder
     {
         $in = $request->input();
@@ -189,6 +194,7 @@ class AdminCouponFilter
     }
 
     /**
+     * @param  Builder<Coupon>  $query
      * @param  array{is_public: ?bool, has_assignments: bool, has_targeting: bool}  $caps
      */
     private static function applyCapabilities(Builder $query, array $caps): void

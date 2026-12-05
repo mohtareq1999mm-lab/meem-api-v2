@@ -53,7 +53,7 @@ class CouponResource extends Resource
             'is_assigned' => $audience['has_assignments'],
             'audience_type' => $audience['type'],
             'targeting_mode' => $this->relationLoaded('targeting')
-                ? ($this->targeting?->mode ?? null)
+                ? ($this->targeting->mode ?? null)
                 : optional($this->targeting()->first())->mode,
             'targeting' => $this->relationLoaded('targeting') && $this->targeting !== null
                 ? CouponTargetingResource::make($this->targeting)

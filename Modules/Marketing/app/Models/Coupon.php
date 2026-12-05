@@ -147,7 +147,7 @@ class Coupon extends Model implements HasMedia
     {
         $discount = $this->discount;
 
-        if ($discount !== null && (! is_numeric($discount) || (float) $discount < 0)) {
+        if ($discount !== null && (float) $discount < 0) {
             throw new InvalidArgumentException('Coupon discount must be a number >= 0.');
         }
 
