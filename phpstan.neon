@@ -237,3 +237,14 @@ parameters:
                 - greater.alwaysFalse
                 - booleanNot.alwaysFalse
             path: app/Services/Digital/ExternalUrlValidator.php
+        # Parity port of the legacy brands export (K4, export half): the exporter reads the magic
+        # Brand::status column, and the job keeps the legacy defensive existence guards inside its
+        # cleanup blocks line for line. Behaviour is pinned by tests/Feature/Catalog/BrandExportTest.php
+        # (docs/specs/catalog/tickets/K4-brands-export.md).
+        -
+            identifier: property.notFound
+            paths:
+                - Modules/Catalog/app/Exports/BrandsExport.php
+        -
+            identifier: if.alwaysTrue
+            path: Modules/Catalog/app/Jobs/ExportBrandsJob.php
