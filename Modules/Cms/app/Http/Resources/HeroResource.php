@@ -3,7 +3,6 @@
 namespace Modules\Cms\Http\Resources;
 
 use App\Http\Resources\Resource;
-use Illuminate\Http\Request;
 use Modules\Cms\Models\Hero;
 
 // Parity port of Marvel\Http\Resources\HeroResource (legacy packages/marvel/src/Http/Resources/HeroResource.php).
@@ -11,9 +10,6 @@ class HeroResource extends Resource
 {
     /**
      * Transform the resource into an array.
-     *
-     * @param  Request  $request
-     * @return array
      */
     public function toArray($request): array
     {
@@ -58,4 +54,3 @@ class HeroResource extends Resource
         ];
     }
 }
-

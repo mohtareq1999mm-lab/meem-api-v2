@@ -70,4 +70,3 @@ class UpdateHeroRequest extends FormRequest
         throw new ValidationException($validator);
     }
 }
-

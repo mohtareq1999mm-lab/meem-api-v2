@@ -47,4 +47,3 @@ class HeroResource extends JsonResource
         ];
     }
 }
-

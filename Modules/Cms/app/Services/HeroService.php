@@ -169,7 +169,7 @@ class HeroService
     private function attachHeroMedia(Hero $hero, UploadedFile $mediaFile, string $type): void
     {
         $collection = $hero->getMediaCollectionNameForType($type);
-        $clientMime = $mediaFile->getClientMimeType()?: $mediaFile->getMimeType();
+        $clientMime = $mediaFile->getClientMimeType() ?: $mediaFile->getMimeType();
         $media = $hero->addMedia($mediaFile)->toMediaCollection($collection);
 
         if ($media->mime_type === 'application/x-empty' && $clientMime) {
@@ -196,7 +196,7 @@ class HeroService
 
     private function validateMediaMimeForType(UploadedFile $file, string $type): void
     {
-        $mime = strtolower((string) ($file->getMimeType()?: $file->getClientMimeType()));
+        $mime = strtolower((string) ($file->getMimeType() ?: $file->getClientMimeType()));
 
         $imageMimes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'image/gif'];
         $videoMimes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-msvideo', 'video/avi', 'video/mov'];
@@ -216,4 +216,3 @@ class HeroService
         }
     }
 }
-

@@ -67,4 +67,3 @@ class StoreHeroRequest extends FormRequest
         throw new ValidationException($validator);
     }
 }
-

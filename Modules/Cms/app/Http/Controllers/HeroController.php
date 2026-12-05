@@ -65,6 +65,7 @@ class HeroController extends CoreController
             throw $e;
         } catch (\Throwable $e) {
             report($e);
+
             return $this->apiResponse(SOMETHING_WENT_WRONG, 500, false);
         }
     }
@@ -97,6 +98,7 @@ class HeroController extends CoreController
             throw $e;
         } catch (\Throwable $e) {
             report($e);
+
             return $this->apiResponse(SOMETHING_WENT_WRONG, 500, false);
         }
     }
@@ -153,4 +155,3 @@ class HeroController extends CoreController
         }
     }
 }
-
