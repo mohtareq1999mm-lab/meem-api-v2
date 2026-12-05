@@ -5,6 +5,7 @@ namespace Modules\Warehouse\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Users\Models\User;
 use RuntimeException;
@@ -17,7 +18,6 @@ use RuntimeException;
  * @property bool $is_default
  */
 // Parity port of App\Models\Fulfillment\Warehouse (legacy app/Models/Fulfillment/Warehouse.php lines 1-78).
-// `locations()` and `productLocations()` arrive with the Location models (B9b).
 class Warehouse extends Model
 {
     use SoftDeletes;
@@ -63,6 +63,22 @@ class Warehouse extends Model
         return $this->belongsToMany(User::class, 'warehouse_users')
             ->withPivot('is_primary')
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Location, $this>
+     */
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class);
+    }
+
+    /**
+     * @return HasMany<ProductLocation, $this>
+     */
+    public function productLocations(): HasMany
+    {
+        return $this->hasMany(ProductLocation::class);
     }
 
     /**

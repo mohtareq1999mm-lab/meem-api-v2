@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
+use Modules\Warehouse\Http\Controllers\LocationController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
 
 /*
@@ -21,4 +22,19 @@ Route::prefix('v1/admin/warehouses')->middleware(['api', 'auth:sanctum', 'thrott
     Route::post('{id}/users', [WarehouseController::class, 'assignUsers'])->whereNumber('id')->middleware('permission:'.Permission::WAREHOUSES_USERS_ASSIGN)->name('api.admin.warehouses.users.assign');
     Route::delete('{id}/users', [WarehouseController::class, 'removeUsers'])->whereNumber('id')->middleware('permission:'.Permission::WAREHOUSES_USERS_REMOVE_BULK)->name('api.admin.warehouses.users.remove-bulk');
     Route::delete('{id}/users/{userId}', [WarehouseController::class, 'removeUser'])->whereNumber(['id', 'userId'])->middleware('permission:'.Permission::WAREHOUSES_USERS_REMOVE)->name('api.admin.warehouses.users.remove');
+});
+
+/*
+ * B9b locations: legacy packages/marvel/src/Rest/Routes.php lines 597-607 (verbatim URLs, gates and names).
+ */
+Route::prefix('v1/admin/locations')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [LocationController::class, 'index'])->middleware('permission:'.Permission::LOCATIONS_INDEX)->name('api.admin.locations.index');
+    Route::post('/', [LocationController::class, 'store'])->middleware('permission:'.Permission::LOCATIONS_CREATE)->name('api.admin.locations.store');
+    Route::post('check-occupancy', [LocationController::class, 'checkOccupancy'])->middleware('permission:'.Permission::LOCATIONS_CHECK_OCCUPANCY)->name('api.admin.locations.check-occupancy');
+    Route::get('{id}', [LocationController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_SHOW)->name('api.admin.locations.show');
+    Route::put('{id}', [LocationController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_UPDATE)->name('api.admin.locations.update');
+    Route::post('{id}/activate', [LocationController::class, 'activate'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_ACTIVATE)->name('api.admin.locations.activate');
+    Route::post('{id}/deactivate', [LocationController::class, 'deactivate'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_DEACTIVATE)->name('api.admin.locations.deactivate');
+    Route::delete('{id}', [LocationController::class, 'destroy'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_DELETE)->name('api.admin.locations.destroy');
+    Route::delete('{location}/products', [LocationController::class, 'emptyProducts'])->whereNumber('location')->middleware('permission:'.Permission::LOCATIONS_EMPTY_PRODUCTS)->name('api.admin.locations.products.destroy');
 });
