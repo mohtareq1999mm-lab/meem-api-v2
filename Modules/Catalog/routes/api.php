@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\AttributeController;
 use Modules\Catalog\Http\Controllers\BrandController;
+use Modules\Catalog\Http\Controllers\BrandExportController;
 use Modules\Catalog\Http\Controllers\CategoryController;
 use Modules\Catalog\Http\Controllers\General\BrandController as GeneralBrandController;
 use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCategoryController;
@@ -13,11 +14,20 @@ use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCatego
  * legacy line 137). Route names stay unprefixed (`brands.show`) because
  * BrandResource switches the name field shape on request()->routeIs('brands.show').
  *
- * Brands import/export (legacy lines 160-169) is K4 and lands later, before the
- * apiResource as legacy orders it.
+ * Brands import/export (legacy lines 160-169) is K4; the export half (165-169) is here, the import
+ * half (160-164) follows.
  */
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     // ======================== brands ========================/
+    // Brands export (K4, export half): legacy Rest/Routes.php lines 165-169, before the
+    // apiResource so `brands/export` is not swallowed by `brands/{brand}`. The legacy
+    // controller constructor gated every method on export-brand; the routes carry it.
+    Route::get('brands/export', [BrandExportController::class, 'export'])->name('admin.brands.export')->middleware('permission:export-brand');
+    Route::post('brands/export', [BrandExportController::class, 'export'])->name('admin.brands.export.post')->middleware('permission:export-brand');
+    Route::get('brands/export/{id}', [BrandExportController::class, 'status'])->whereNumber('id')->name('admin.brands.export.status')->middleware('permission:export-brand');
+    Route::get('brands/export/{id}/download', [BrandExportController::class, 'download'])->whereNumber('id')->name('admin.brands.export.download')->middleware('permission:export-brand');
+    Route::post('brands/export/{id}/cancel', [BrandExportController::class, 'cancel'])->whereNumber('id')->name('admin.brands.export.cancel')->middleware('permission:export-brand');
+
     // Order matters: `brands/reorder` must precede the apiResource
     // `PUT brands/{brand}` route, exactly as in the legacy file.
     Route::put('brands/reorder', [BrandController::class, 'reorder'])->middleware('permission:update-brand');
