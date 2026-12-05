@@ -1,0 +1,11 @@
+{
+    "name": "Warehouse",
+    "alias": "warehouse",
+    "description": "Warehouse parity port module (WMS: warehouses, locations, inventory, fulfillment)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Warehouse\\Providers\\WarehouseServiceProvider"
+    ],
+    "files": []
+}

@@ -11,5 +11,6 @@
     "Cms": true,
     "Marketing": true,
     "Settings": true,
-    "Notifications": true
+    "Notifications": true,
+    "Warehouse": true
 }
