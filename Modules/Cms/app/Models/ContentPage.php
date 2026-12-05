@@ -12,6 +12,11 @@ use Spatie\Translatable\HasTranslations;
 // (legacy packages/marvel/src/Database/Models/ContentPage.php).
 // M6 ports the model + table only (sections foreign-key into it and SectionController::store
 // attaches new sections to the first page); the content-pages routes and controller land in M5.
+/**
+ * @property int $id
+ * @property string $slug
+ * @property bool $is_active
+ */
 class ContentPage extends Model
 {
     use HasFactory, HasTranslations;
