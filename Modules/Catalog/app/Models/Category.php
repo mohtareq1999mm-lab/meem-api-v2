@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Models;
 
+use App\Services\General\HomeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,13 @@ class Category extends Model implements HasMedia
                 app(CategoryHierarchyService::class)->updateDescendantLevels($category);
             }
         });
+
+        // Legacy CategoryObserver::flushCaches (app/Observers/CategoryObserver.php lines 122-125):
+        // any category change clears the home/nav-bar cache.
+        static::saved(fn () => HomeService::clearCache());
+        static::deleted(fn () => HomeService::clearCache());
+        static::restored(fn () => HomeService::clearCache());
+        static::forceDeleted(fn () => HomeService::clearCache());
 
         // Legacy quirk: rows whose slug was stored as a translation map are
         // unwrapped on retrieval.

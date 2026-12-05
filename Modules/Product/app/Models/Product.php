@@ -6,6 +6,7 @@ use App\Enums\DiscountType;
 use App\Enums\ItemType;
 use App\Models\ProductBarcode;
 use App\Models\Scopes\FastShippingScope;
+use App\Services\General\HomeService;
 use App\Services\General\ProductFilter;
 use App\Services\Pricing\ProductPricingService;
 use Carbon\Carbon;
@@ -144,6 +145,13 @@ class Product extends Model implements HasMedia
     protected static function booted(): void
     {
         static::addGlobalScope(new FastShippingScope);
+
+        // Legacy ProductObserver::flushProductCaches (app/Observers/ProductObserver.php lines 180-191):
+        // product changes clear the home/nav-bar cache (nav counts active products per category).
+        static::saved(fn () => HomeService::clearCache());
+        static::deleted(fn () => HomeService::clearCache());
+        static::restored(fn () => HomeService::clearCache());
+        static::forceDeleted(fn () => HomeService::clearCache());
     }
 
     public function isDiscountActive(): bool
