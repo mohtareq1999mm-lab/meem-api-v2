@@ -107,10 +107,10 @@ it('creates, lists, filters and shows locations', function () {
 
     locMake($wh, ['code' => 'Q-02', 'name' => 'Quarantine', 'type' => 'quarantine']);
 
-    expect(locRows(\$this->getJson('/api/v1/admin/locations')->assertOk()))->toHaveCount(2);
-    expect(locRows(\$this->getJson('/api/v1/admin/locations?type=quarantine')->assertOk()))->toHaveCount(1);
-    expect(locRows(\$this->getJson('/api/v1/admin/locations?search=Zone')->assertOk()))->toHaveCount(1);
-    expect(locRows(\$this->getJson('/api/v1/admin/locations?barcode=BC-1')->assertOk()))->toHaveCount(1);
+    expect(locRows($this->getJson('/api/v1/admin/locations')->assertOk()))->toHaveCount(2);
+    expect(locRows($this->getJson('/api/v1/admin/locations?type=quarantine')->assertOk()))->toHaveCount(1);
+    expect(locRows($this->getJson('/api/v1/admin/locations?search=Zone')->assertOk()))->toHaveCount(1);
+    expect(locRows($this->getJson('/api/v1/admin/locations?barcode=BC-1')->assertOk()))->toHaveCount(1);
 
     $id = Location::where('code', 'Z-01')->value('id');
     $this->getJson("/api/v1/admin/locations/{$id}")->assertOk()->assertJsonPath('data.barcode', 'BC-1');
@@ -162,7 +162,7 @@ it('scopes a home-warehouse actor and refuses one without a home warehouse', fun
     $this->getJson('/api/v1/admin/locations')->assertForbidden();
 
     $user->forceFill(['warehouse_id' => $home->id])->save();
-    expect(locRows(\$this->getJson('/api/v1/admin/locations')->assertOk()))->toHaveCount(1);
+    expect(locRows($this->getJson('/api/v1/admin/locations')->assertOk()))->toHaveCount(1);
     $this->getJson("/api/v1/admin/locations/{$foreign->id}")->assertNotFound();
 });
 
