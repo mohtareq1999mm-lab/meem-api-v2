@@ -21,7 +21,7 @@ class NavDataController extends CoreController
         $level = $request->integer('level');
         $level = $level > 0 ? $level : null;
 
-        $data = $this->homeService->getNavData($level);
+        $data = $this->navDataService->getNavData($level);
 
         return $this->apiResponse(FETCH_DATA_SUCCESSFULLY, 200, true, $data);
     }
