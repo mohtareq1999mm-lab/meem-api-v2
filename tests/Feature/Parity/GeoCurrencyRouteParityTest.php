@@ -1,9 +1,10 @@
 <?php
 
-// G4 parity gate: the v2 route list must equal the 34 legacy Geo + Currency routes
+// G4 parity gate: the v2 route list must equal the 41 legacy Geo + Currency routes
 // (legacy packages/marvel/src/Rest/Routes.php: countries 222-224, governorates 226-229,
 // cities 231-232, currencies 250-254, currency rates 256-257), plus the storefront
-// currency selection (routes/api.php 132, ported in the storefront-parity-gaps ticket).
+// storefront reads and selection (routes/api.php 115-122, 131-132, ported in the
+// storefront-parity-gaps ticket).
 // Any missing, renamed or extra route fails this test.
 //
 // The fixture is also the source the route table in docs/specs/geo-currency/routes.md
@@ -38,7 +39,14 @@ const LEGACY_GEO_CURRENCY_ROUTES = [
     ['DELETE', 'api/v1/currency-rates/{currency_rate}', 'Currency'],
     ['GET', 'api/v1/currency-rates/{currency_rate}', 'Currency'],
     ['PATCH|PUT', 'api/v1/currency-rates/{currency_rate}', 'Currency'],
+    ['GET', 'api/v1/general/cities', 'Geo'],
+    ['GET', 'api/v1/general/cities/{id}', 'Geo'],
+    ['GET', 'api/v1/general/countries', 'Geo'],
+    ['GET', 'api/v1/general/countries/{id}', 'Geo'],
+    ['GET', 'api/v1/general/currencies', 'Currency'],
     ['POST', 'api/v1/general/currencies/select', 'Currency'],
+    ['GET', 'api/v1/general/governorates', 'Geo'],
+    ['GET', 'api/v1/general/governorates/{id}', 'Geo'],
     ['GET', 'api/v1/governorates', 'Geo'],
     ['POST', 'api/v1/governorates', 'Geo'],
     ['PUT', 'api/v1/governorates/change-status', 'Geo'],
@@ -85,19 +93,19 @@ function actualGeoCurrencyRoutes(): array
     return $routes;
 }
 
-it('exposes exactly the 34 legacy Geo + Currency routes', function () {
+it('exposes exactly the 41 legacy Geo + Currency routes', function () {
     $actual = actualGeoCurrencyRoutes();
 
-    expect($actual)->toHaveCount(34)
+    expect($actual)->toHaveCount(41)
         ->and($actual)->toBe(LEGACY_GEO_CURRENCY_ROUTES);
 });
 
-it('reports the legacy routes per module: Geo 20, Currency 14', function () {
+it('reports the legacy routes per module: Geo 26, Currency 15', function () {
     $counts = collect(actualGeoCurrencyRoutes())->countBy(fn ($route) => $route[2])->sortKeys()->all();
 
     expect($counts)->toBe([
-        'Currency' => 14,
-        'Geo' => 20,
+        'Currency' => 15,
+        'Geo' => 26,
     ]);
 });
 
