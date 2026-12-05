@@ -3,6 +3,7 @@
 namespace Modules\Warehouse\Services;
 
 use App\Models\ProductBarcode;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Product\Models\Product;
@@ -214,14 +215,14 @@ class BarcodeScanService
             ->with('product')->first();
 
         if ($barcodeRow !== null && $barcodeRow->product !== null) {
-            $kind = $barcodeRow->piece_barcode === $code ? 'piece' : 'carton';
+            $kind = $barcodeRow->getAttribute('piece_barcode') === $code ? 'piece' : 'carton';
 
             return $this->formatProductPayload(
                 $barcodeRow->product,
                 null,
                 $warehouseId,
                 $kind,
-                $barcodeRow->pieces_per_carton
+                $barcodeRow->getAttribute('pieces_per_carton')
             );
         }
 
@@ -295,7 +296,7 @@ class BarcodeScanService
     /**
      * @return array<string, mixed>
      */
-    private function formatProductPayload(?Product $product, ?ProductVariant $variant, ?int $warehouseId, ?string $barcodeType = null, ?int $piecesPerCarton = null): array
+    private function formatProductPayload(?Model $product, ?Model $variant, ?int $warehouseId, ?string $barcodeType = null, ?int $piecesPerCarton = null): array
     {
         $productId = $variant !== null ? $variant->getAttribute('product_id') : $product?->getKey();
         $variantId = $variant?->getKey();
