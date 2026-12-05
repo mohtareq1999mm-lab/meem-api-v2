@@ -10,6 +10,8 @@ use Modules\Catalog\Http\Controllers\CategoryExportController;
 use Modules\Catalog\Http\Controllers\CategoryImportController;
 use Modules\Catalog\Http\Controllers\General\BrandController as GeneralBrandController;
 use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCategoryController;
+use Modules\Catalog\Http\Controllers\General\TagController as GeneralTagController;
+use Modules\Catalog\Http\Controllers\TagController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 170-171 (brands), served under
@@ -73,6 +75,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // ======================== attributes ========================/
     // The commented-out `attribute-values` resource in the legacy file (line 205)
     // stays out, exactly as it is out there.
+    // ======================== tags (K8) ========================/
+    // Legacy Rest/Routes.php line 347. Unprefixed names keep `tags.show` for TagResource.
+    Route::apiResource('tags', TagController::class);
     Route::apiResource('attributes', AttributeController::class)->middleware('permission:view-attributes|create-attribute|update-attribute|delete-attribute');
 });
 
@@ -87,4 +92,7 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     Route::get('brands', [GeneralBrandController::class, 'index']);
     Route::get('brands/{slug}', [GeneralBrandController::class, 'getBrandBySlug']);
     Route::get('brands-products', [GeneralBrandController::class, 'getBrandsProductsByQtySet']);
+    // K8: legacy routes/api.php lines 84-85.
+    Route::get('tags', [GeneralTagController::class, 'index']);
+    Route::get('tags/{slug}', [GeneralTagController::class, 'show']);
 });

@@ -78,6 +78,13 @@ return [
             'visibility' => 'public',
         ],
 
+        'tags' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/tags'),
+            'url' => env('APP_URL').'/storage/tags',
+            'visibility' => 'public',
+        ],
+
         'categories' => [
             'driver' => 'local',
             'root' => storage_path('app/public/categories'),
