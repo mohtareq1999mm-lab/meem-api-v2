@@ -4,6 +4,7 @@ namespace Modules\Cms\Http\Controllers;
 
 use App\Enums\FrontendResource;
 use App\Enums\Permission;
+use App\Http\Controllers\CoreController;
 use App\Traits\ApiResponse;
 use App\Traits\HasCache;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
