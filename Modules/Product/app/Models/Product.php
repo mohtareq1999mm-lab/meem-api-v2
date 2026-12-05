@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Scout\Searchable;
 use Modules\Catalog\Models\Brand;
 use Modules\Catalog\Models\Category;
+use Modules\Marketing\Models\FlashSale;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Translatable\HasTranslations;
@@ -27,7 +28,7 @@ use Spatie\Translatable\HasTranslations;
 // K6a strips (see docs/specs/catalog/tickets/K6a-products-admin.md): the type/shops/author/
 // manufacturer/shipping/banners/sliders/flash_sales/orders/reviews/questions/wishlists/
 // availability/WMS/persons/deposits/promotions/coupons/google-ads relations and the flash-sale
-// helpers, plus loadRelated, scopeFilter and the flash-sale/discount-window scopes.
+// helpers (B1 lifted the flash_sales relation, getActiveFlashSale and its helpers, scopeFlashSaleWithinOneWeek), plus loadRelated, scopeFilter and the flash-sale/discount-window scopes.
 class Product extends Model implements HasMedia
 {
     use HasTranslations, InteractsWithMedia, Searchable, SoftDeletes;
@@ -206,9 +207,61 @@ class Product extends Model implements HasMedia
         return $this->getDiscountedPrice();
     }
 
+    public function getActiveFlashSale(): ?FlashSale
+    {
+        if (! $this->has_flash_sale) {
+            return null;
+        }
+
+        if ($this->relationLoaded('flash_sales')) {
+            return $this->flash_sales
+                ->filter(fn (FlashSale $flashSale) => $flashSale->isValid())
+                ->sortByDesc('start_date')
+                ->first();
+        }
+
+        $now = Carbon::now();
+
+        return $this->flash_sales()
+            ->where('status', 1)
+            ->whereDate('start_date', '<=', $now)
+            ->whereDate('end_date', '>=', $now)
+            ->orderBy('start_date', 'desc')
+            ->first();
+    }
+
+    public function isFlashSaleValid(?FlashSale $flashSale = null): bool
+    {
+        $flashSale = $flashSale ?? $this->flash_sales()->orderBy('start_date', 'desc')->first();
+        if (! $flashSale) {
+            return false;
+        }
+
+        if (! $flashSale->status) {
+            return false;
+        }
+
+        $now = Carbon::now();
+
+        if ($flashSale->start_date && $now->lt(Carbon::parse($flashSale->start_date))) {
+            return false;
+        }
+
+        if ($flashSale->end_date && $now->gt(Carbon::parse($flashSale->end_date))) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function disableInvalidFlashSales(): int
+    {
+        return (int) $this->flash_sales()->where('status', 0)->count();
+    }
+
     public function getFlashSalePrice($basePrice = null)
     {
-        return app(ProductPricingService::class)->calculateFlashSalePrice(null, $basePrice ?? $this->price);
+        return app(ProductPricingService::class)->calculateFlashSalePrice($this->getActiveFlashSale(), $basePrice ?? $this->price);
     }
 
     public function getPriceAfterFlashSaleAttribute()
@@ -264,6 +317,27 @@ class Product extends Model implements HasMedia
         return $this->crossSellProducts()
             ->withTrashed()
             ->withoutGlobalScope(FastShippingScope::class);
+    }
+
+    /**
+     * @return BelongsToMany<FlashSale, $this>
+     */
+    public function flash_sales(): BelongsToMany
+    {
+        return $this->belongsToMany(FlashSale::class, 'flash_sale_products')->withPivot('flash_sale_id', 'product_id');
+    }
+
+    public function scopeFlashSaleWithinOneWeek($query)
+    {
+        $today = Carbon::today();
+        $oneWeekFromNow = Carbon::today()->addWeek();
+
+        return $query->where('has_flash_sale', true)
+            ->whereHas('flash_sales', function ($flashSaleQuery) use ($today, $oneWeekFromNow) {
+                $flashSaleQuery->where('status', 1)
+                    ->whereDate('start_date', '<=', $today)
+                    ->whereDate('end_date', '>=', $oneWeekFromNow);
+            });
     }
 
     public function variations(): HasMany

@@ -3,7 +3,9 @@
 namespace App\Services\Pricing;
 
 use App\Enums\DiscountType;
+use App\Enums\FlashSaleType;
 use Carbon\Carbon;
+use Modules\Marketing\Models\FlashSale;
 use Modules\Product\Models\Product;
 use Modules\Product\Models\ProductVariant;
 
@@ -154,10 +156,28 @@ class ProductPricingService
     /**
      * Resolve the active flash sale for a product, optionally filtering by a specific flash sale ID.
      */
-    public function resolveActiveFlashSale(Product $product, ?int $flashSaleId = null): mixed
+    public function resolveActiveFlashSale(Product $product, ?int $flashSaleId = null): ?FlashSale
     {
-        // K6a deviation S16: flash sales are stripped until the flash-sale module lands.
-        return null;
+        return $this->runSafely(function () use ($product, $flashSaleId): ?FlashSale {
+            if ($flashSaleId) {
+                return FlashSale::query()
+                    ->whereKey($flashSaleId)
+                    ->valid()
+                    ->first();
+            }
+
+            if ($product->relationLoaded('flash_sales')) {
+                return $product->flash_sales
+                    ->filter(fn (FlashSale $flashSale) => $flashSale->isValid())
+                    ->sortByDesc('start_date')
+                    ->first();
+            }
+
+            return $product->flash_sales()
+                ->valid()
+                ->orderBy('start_date', 'desc')
+                ->first();
+        }, null);
     }
 
     /**
@@ -203,10 +223,77 @@ class ProductPricingService
      * @param  mixed  $flashSale
      * @param  mixed  $basePrice
      */
-    public function calculateFlashSalePrice($flashSale, $basePrice): ?float
+    public function calculateFlashSalePrice(?FlashSale $flashSale, $basePrice): ?float
     {
-        // K6a deviation S16: flash sales are stripped until the flash-sale module lands.
+        return $this->runSafely(function () use ($flashSale, $basePrice): ?float {
+            $normalizedBasePrice = $this->normalizeMoney($basePrice);
+
+            if ($flashSale === null || $normalizedBasePrice === null || ! $this->isFlashSaleActive($flashSale)) {
+                return null;
+            }
+
+            $baseCents = $this->toCents($normalizedBasePrice);
+            $discountCents = $this->resolveFlashSaleDiscountCents($flashSale, $baseCents);
+
+            if ($discountCents === null) {
+                return $this->fromCents($baseCents);
+            }
+
+            return $this->fromCents(max(0, $baseCents - $discountCents));
+        }, null);
+    }
+
+    /**
+     * Resolve the discount amount in cents for a flash sale based on its type.
+     */
+    private function resolveFlashSaleDiscountCents(FlashSale $flashSale, int $baseCents): ?int
+    {
+        $discountValue = max(0, (float) ($flashSale->discount ?? 0));
+        $maxDiscountCents = $flashSale->max_discount_amount !== null
+            ? $this->toCents($flashSale->max_discount_amount)
+            : null;
+
+        if ($flashSale->type === FlashSaleType::PERCENTAGE) {
+            $percentDiscountCents = (int) round($baseCents * $discountValue / 100);
+
+            return $maxDiscountCents === null
+                ? $percentDiscountCents
+                : min($percentDiscountCents, $maxDiscountCents);
+        }
+
+        if ($flashSale->type === FlashSaleType::FIXED_RATE) {
+            return $this->toCents($discountValue);
+        }
+
+        if ($flashSale->type === FlashSaleType::FINAL_PRICE) {
+            $finalPriceCents = $this->toCents($discountValue);
+
+            return max(0, $baseCents - $finalPriceCents);
+        }
+
         return null;
+    }
+
+    /**
+     * Check whether a flash sale is currently active based on its status and date range.
+     */
+    private function isFlashSaleActive(?FlashSale $flashSale): bool
+    {
+        if (! $flashSale || ! $flashSale->status) {
+            return false;
+        }
+
+        $today = Carbon::today();
+
+        if ($flashSale->start_date && Carbon::parse($flashSale->start_date)->gt($today)) {
+            return false;
+        }
+
+        if ($flashSale->end_date && Carbon::parse($flashSale->end_date)->lt($today)) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
