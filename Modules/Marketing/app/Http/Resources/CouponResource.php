@@ -23,43 +23,43 @@ class CouponResource extends Resource
             ->resolve($this->resource);
 
         return [
-            'id'            => $this->id,
-            'code'          => $this->code,
-            'name'          => request()->routeIs('coupons.show') ? [
+            'id' => $this->id,
+            'code' => $this->code,
+            'name' => request()->routeIs('coupons.show') ? [
                 'ar' => $this->getTranslation('name', 'ar'),
                 'en' => $this->getTranslation('name', 'en'),
             ] : $this->getTranslation('name', app()->getLocale()),
-            'image'         => [
+            'image' => [
                 'desktop' => $this->getFirstMediaUrl('coupons-desktop') ?: null,
-                'mobile'  => $this->getFirstMediaUrl('coupons-mobile') ?: null,
+                'mobile' => $this->getFirstMediaUrl('coupons-mobile') ?: null,
             ],
-            'borderColor'   => $this->border_color ?? null,
-            'borderless'    => (bool) ($this->borderless ?? false),
-            'discount'      => $this->discount,
+            'borderColor' => $this->border_color ?? null,
+            'borderless' => (bool) ($this->borderless ?? false),
+            'discount' => $this->discount,
             'discount_type' => $this->typeByLang(),
             'max_discount_amount' => $this->roundMoney($this->max_discount_amount),
-            'start_date'    => $this->start_date,
-            'end_date'      => $this->end_date,
-            'limiter'       => $this->limiter,
-            'used'          => $this->used,
-            'status'        => (bool) $this->status,
-            'is_valid'      => CouponValidator::validate($this->resource)['valid'],
+            'start_date' => $this->start_date,
+            'end_date' => $this->end_date,
+            'limiter' => $this->limiter,
+            'used' => $this->used,
+            'status' => (bool) $this->status,
+            'is_valid' => CouponValidator::validate($this->resource)['valid'],
             // Authoritative composite audience (see CouponAudienceResolver).
-            'audience'      => $audience,
+            'audience' => $audience,
             // Legacy compatibility fields (documented meanings):
             // is_assigned = has assignment rows; audience_type = composite
             // label (pre-flag values keep exact meaning); targeting_mode =
             // eligibility evaluation mode only, never publicity.
-            'is_assigned'   => $audience['has_assignments'],
+            'is_assigned' => $audience['has_assignments'],
             'audience_type' => $audience['type'],
             'targeting_mode' => $this->relationLoaded('targeting')
                 ? ($this->targeting?->mode ?? null)
                 : optional($this->targeting()->first())->mode,
-            'targeting'     => $this->relationLoaded('targeting') && $this->targeting !== null
+            'targeting' => $this->relationLoaded('targeting') && $this->targeting !== null
                 ? CouponTargetingResource::make($this->targeting)
                 : null,
-            'assignments'   => $this->presentAssignments(),
-            'created_at'    => $this->created_at?->toIso8601String(),
+            'assignments' => $this->presentAssignments(),
+            'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
 
