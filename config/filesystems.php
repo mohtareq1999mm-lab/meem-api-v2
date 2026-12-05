@@ -109,6 +109,14 @@ return [
             'visibility' => 'public',
         ],
 
+        // M7: legacy config/filesystems.php lines 134-139.
+        'static-pages' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/static-pages'),
+            'url' => env('APP_URL').'/storage/static-pages',
+            'visibility' => 'public',
+        ],
+
         // K6a: legacy config/filesystems.php lines 92-97.
         'products' => [
             'driver' => 'local',
