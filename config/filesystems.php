@@ -92,6 +92,13 @@ return [
             'visibility' => 'public',
         ],
 
+        'coupons' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/coupons'),
+            'url' => env('APP_URL').'/storage/coupons',
+            'visibility' => 'public',
+        ],
+
         'flashSales' => [
             'driver' => 'local',
             'root' => storage_path('app/public/flash-sales'),

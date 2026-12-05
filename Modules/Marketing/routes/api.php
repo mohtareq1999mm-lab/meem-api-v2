@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Marketing\Http\Controllers\CouponController;
 use Modules\Marketing\Http\Controllers\FlashSaleController;
 use Modules\Marketing\Http\Controllers\General\FlashSaleController as GeneralFlashSaleController;
 use Modules\Marketing\Http\Controllers\General\PromotionController as GeneralPromotionController;
@@ -13,6 +14,9 @@ use Modules\Marketing\Http\Controllers\PromotionController;
  */
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     Route::apiResource('promotions', PromotionController::class);
+
+    // B2a coupons: legacy Rest/Routes.php line 320 (apiResource; sub-routes land in B2b/B2c).
+    Route::apiResource('coupons', CouponController::class);
 
     // B1 flash sale: legacy Rest/Routes.php lines 298-302.
     Route::put('flash-sale/reorder', [FlashSaleController::class, 'reorder'])->middleware('permission:update-flash-sale');
