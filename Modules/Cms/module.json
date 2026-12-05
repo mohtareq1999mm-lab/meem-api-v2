@@ -1,0 +1,11 @@
+{
+    "name": "Cms",
+    "alias": "cms",
+    "description": "CMS parity port module (banners, sliders, heroes, faqs, content pages, sections, static pages, site reviews, contact)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Cms\\Providers\\CmsServiceProvider"
+    ],
+    "files": []
+}

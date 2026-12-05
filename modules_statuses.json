@@ -7,5 +7,6 @@
     "Currency": true,
     "Shipping": true,
     "Catalog": true,
-    "Product": true
+    "Product": true,
+    "Cms": true
 }
