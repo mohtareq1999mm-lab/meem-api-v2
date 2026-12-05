@@ -62,7 +62,7 @@ resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
 | K6b | Products public read + storefront brands-products (done) | 3 |
 | K6c | Products export (done) | 5 |
 | K6c2 | Products import (done, incl. sample) | 6 |
-| K6d | Digital assets | 7 |
+| K6d | Digital assets (done) | 7 |
 | K6e | Digital entitlements | 5 |
 
 ## Owner decisions (ADR 0041)

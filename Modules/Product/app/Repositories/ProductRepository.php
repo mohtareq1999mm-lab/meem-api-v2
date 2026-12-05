@@ -5,6 +5,7 @@ namespace Modules\Product\Repositories;
 use App\Audit\ActivityAuditService;
 use App\Enums\ProductType;
 use App\Models\Scopes\FastShippingScope;
+use App\Services\Digital\ItemTypePolicy;
 use App\Services\Pricing\ProductPricingService;
 use App\Services\Product\ProductBarcodeService;
 use App\Traits\MediaManager;
@@ -23,7 +24,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 // Parity port of Marvel\Database\Repositories\ProductRepository (legacy lines 1-1181), only the
 // methods the routed admin products path calls. Deviations are numbered in
 // docs/specs/catalog/tickets/K6a-products-admin.md: S4 (no Prettus base class), S13 (WMS placements),
-// S14 (banners/sliders sync), S15 (item-type history check, order/fulfillment variant guards),
+// S14 (banners/sliders sync), S15 (order/fulfillment variant guards; the item-type history check
+// returned in K6d, order-item half only stays stripped),
 // S16 (flash sales), S17 (type_id, shop_id).
 class ProductRepository
 {
@@ -156,6 +158,11 @@ class ProductRepository
                     : ProductType::SIMPLE,
             ]);
             $data = $request->only(self::WRITABLE_FIELDS);
+
+            // D5 — item_type immutability once commercial history exists (K6d).
+            if (array_key_exists('item_type', $data)) {
+                app(ItemTypePolicy::class)->assertChangeable($product, $data['item_type']);
+            }
 
             // Slug: regenerate only when the request actually provides a source
             // (a slug, or a name whose regeneration is wanted). A patch without

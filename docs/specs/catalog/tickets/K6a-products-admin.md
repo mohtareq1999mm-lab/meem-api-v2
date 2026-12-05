@@ -31,7 +31,7 @@ before the apiResource, in legacy order. Note legacy `products/bulk-delete` is *
 |---|---|---|
 | S13 | WMS: `locations`, `productLocations`, `validateInitialPlacement`, placement sync, variant locations | Controller 253-290, 335-345; Repository placements |
 | S14 | banners, sliders: relations, request keys, sync, `banner`/`slider` list filters | Controller 183-201; Requests |
-| S15 | ItemTypePolicy order/asset history check; order, fulfillment and location guards in variant replacement (tables not in v2; digital assets return in K6d) | Repository update; `ItemTypePolicy` |
+| S15 | ItemTypePolicy order/asset history check; order, fulfillment and location guards in variant replacement (tables not in v2; the digital-asset half returned in K6d, see S38 there) | Repository update; `ItemTypePolicy` |
 | S16 | flash sales: relation, `flash_sale` filter, request keys, pricing leg returns null | Controller 177-182 |
 | S17 | `type_id`, `shop_id`, Type/shop relations | Requests, Product model |
 | S18 | **Lifted by K6b (2026-12-04).** `STOREFRONT_DISPLAY_LIMIT` lived on `ProductResource` until K6b ported ProductService; the constant is now on `App\Services\General\ProductService` and `ProductResource` aliases it | `ProductService` line 36 |

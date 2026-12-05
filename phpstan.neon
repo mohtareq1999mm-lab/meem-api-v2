@@ -212,3 +212,28 @@ parameters:
             identifier: property.notFound
             paths:
                 - app/Services/Import/ProductImportService.php
+        # Parity port of the legacy digital asset type registry (K6d): the union-typed
+        # category helpers keep the legacy instanceof narrowing inside strtoupper().
+        -
+            identifiers:
+                - instanceof.alwaysFalse
+                - nullsafe.neverNull
+            paths:
+                - app/Services/Digital/AssetTypeRegistry.php
+        # Parity port of the legacy digital asset service and controller (K6d): the
+        # controller reads the magic Product::item_type column exactly as legacy does,
+        # and the service writes DigitalAsset::display_name through the model property.
+        # The legacy external URL validator keeps its PHPStan-typed port range guard
+        # line for line. Behaviour is pinned by tests/Feature/Product/DigitalAssetTest.php
+        # (docs/specs/catalog/tickets/K6d-digital-assets.md).
+        -
+            identifier: property.notFound
+            paths:
+                - Modules/Product/app/Http/Controllers/DigitalAssetController.php
+                - app/Services/Digital/DigitalAssetService.php
+                - app/Services/Digital/ItemTypePolicy.php
+        -
+            identifiers:
+                - greater.alwaysFalse
+                - booleanNot.alwaysFalse
+            path: app/Services/Digital/ExternalUrlValidator.php
