@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Product\Http\Controllers\DigitalAssetController;
 use Modules\Product\Http\Controllers\General\ProductController as GeneralProductController;
 use Modules\Product\Http\Controllers\ProductController;
 use Modules\Product\Http\Controllers\ProductExportController;
@@ -11,7 +12,7 @@ use Modules\Product\Http\Controllers\ProductImportController;
  * inside the legacy admin group (auth:sanctum + throttle:admin + lang, line 137).
  * Order matters: `products/bulk-delete` and `products/all` precede the apiResource,
  * as in the legacy file. Products export (263-267) is here; products import (268-274) is K6c2;
- * digital (278-296) is K6d/K6e.
+ * digital assets (277-289) are K6d; digital entitlements (291-296) are K6e.
  */
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     Route::post('products/bulk-delete', [ProductController::class, 'destroyBulk'])->middleware('permission:delete-all-products|delete-product');
@@ -39,6 +40,17 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::get('products/import/{id}/download-errors', [ProductImportController::class, 'downloadErrors'])->whereNumber('id')->name('admin.products.import.download-errors')->middleware('permission:import-product');
 
     Route::apiResource('products', ProductController::class)->middleware('permission:view-products|view-product|create-product|update-product|delete-product');
+
+    // Digital assets (K6d): legacy Rest/Routes.php lines 277-289, verbatim gates,
+    // names and whereUuid/whereNumber constraints. License provisioning is
+    // governed solely by manage-digital-licenses, as in legacy.
+    Route::get('products/{product}/digital-assets', [DigitalAssetController::class, 'index'])->whereNumber('product')->middleware('permission:view-products');
+    Route::post('products/{product}/digital-assets', [DigitalAssetController::class, 'store'])->whereNumber('product')->name('admin.products.digital-assets.store')->middleware('permission:create-product');
+    Route::get('digital-assets/{uuid}', [DigitalAssetController::class, 'show'])->whereUuid('uuid')->name('admin.digital-assets.show')->middleware('permission:view-products');
+    Route::put('digital-assets/{uuid}', [DigitalAssetController::class, 'update'])->whereUuid('uuid')->name('admin.digital-assets.update')->middleware('permission:update-product');
+    Route::delete('digital-assets/{uuid}', [DigitalAssetController::class, 'destroy'])->whereUuid('uuid')->name('admin.digital-assets.destroy')->middleware('permission:delete-product');
+    Route::post('digital-assets/{uuid}/replace', [DigitalAssetController::class, 'replace'])->whereUuid('uuid')->name('admin.digital-assets.replace')->middleware('permission:update-product');
+    Route::post('digital-assets/{uuid}/license-keys', [DigitalAssetController::class, 'storeLicenseKeys'])->whereUuid('uuid')->name('admin.digital-assets.license-keys.store')->middleware('permission:manage-digital-licenses');
 });
 
 /*

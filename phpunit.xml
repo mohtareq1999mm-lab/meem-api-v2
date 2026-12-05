@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- The full suite peaks above the 128M CLI default once the catalog tickets land. -->
+        <ini name="memory_limit" value="-1"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_LOCALE" value="ar"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

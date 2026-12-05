@@ -47,6 +47,13 @@ return [
             'report' => false,
         ],
 
+        // Parity: legacy config/filesystems.php lines 38-42. Digital-asset storage.
+        'private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'visibility' => 'private',
+        ],
+
         // Parity: legacy config/filesystems.php lines 44-48. Import workbooks and
         // generated exports live here, private and outside the public web root.
         'imports' => [
