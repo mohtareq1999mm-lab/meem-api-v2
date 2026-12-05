@@ -19,5 +19,7 @@ return [
 
     'samples' => [
         'product' => base_path('Modules/Product/resources/products/product-import-sample.xlsx'),
+        // K4: legacy config/marvel.php brand sample path.
+        'brand' => base_path('Modules/Catalog/resources/brands/brand-import-sample.xlsx'),
     ],
 ];
