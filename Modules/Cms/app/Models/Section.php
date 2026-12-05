@@ -8,6 +8,14 @@ use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property int $id
+ * @property string $type
+ * @property bool $is_active
+ * @property bool $title_visible
+ * @property int $order
+ * @property array|null $setting
+ */
 // Parity port of Marvel\Models\Section
 // (legacy packages/marvel/src/Database/Models/Section.php).
 class Section extends Model implements Sortable

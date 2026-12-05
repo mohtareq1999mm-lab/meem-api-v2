@@ -5,6 +5,10 @@ namespace Modules\Cms\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $type
+ */
 // Parity port of Marvel\Database\Models\SectionType
 // (legacy packages/marvel/src/Database/Models/SectionType.php).
 class SectionType extends Model

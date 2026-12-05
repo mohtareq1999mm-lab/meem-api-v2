@@ -30,8 +30,8 @@ class SectionResource extends JsonResource
             return $this->resolvedSettings = ['front' => [], 'back' => []];
         }
 
-        $front = $sectionType->settings->firstWhere('setting_key', 'front')?->value ?? [];
-        $back = $sectionType->settings->firstWhere('setting_key', 'back')?->value ?? [];
+        $front = $sectionType->settings->firstWhere('setting_key', 'front')->value ?? [];
+        $back = $sectionType->settings->firstWhere('setting_key', 'back')->value ?? [];
 
         return $this->resolvedSettings = ['front' => $front, 'back' => $back];
     }
