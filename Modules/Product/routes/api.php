@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Product\Http\Controllers\DigitalAssetController;
+use Modules\Product\Http\Controllers\DigitalEntitlementController;
 use Modules\Product\Http\Controllers\General\ProductController as GeneralProductController;
 use Modules\Product\Http\Controllers\ProductController;
 use Modules\Product\Http\Controllers\ProductExportController;
@@ -51,6 +52,15 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::delete('digital-assets/{uuid}', [DigitalAssetController::class, 'destroy'])->whereUuid('uuid')->name('admin.digital-assets.destroy')->middleware('permission:delete-product');
     Route::post('digital-assets/{uuid}/replace', [DigitalAssetController::class, 'replace'])->whereUuid('uuid')->name('admin.digital-assets.replace')->middleware('permission:update-product');
     Route::post('digital-assets/{uuid}/license-keys', [DigitalAssetController::class, 'storeLicenseKeys'])->whereUuid('uuid')->name('admin.digital-assets.license-keys.store')->middleware('permission:manage-digital-licenses');
+
+    // Digital entitlements (K6e): legacy Rest/Routes.php lines 291-296, verbatim gates, names and
+    // whereUuid constraints. All five are gated on manage-digital-access; the controller keeps the
+    // legacy constructor middleware, so index/show also require view-orders.
+    Route::get('digital-entitlements', [DigitalEntitlementController::class, 'index'])->name('admin.digital-entitlements.index')->middleware('permission:manage-digital-access');
+    Route::get('digital-entitlements/{uuid}', [DigitalEntitlementController::class, 'show'])->whereUuid('uuid')->name('admin.digital-entitlements.show')->middleware('permission:manage-digital-access');
+    Route::patch('digital-entitlements/{uuid}/limit', [DigitalEntitlementController::class, 'setLimit'])->whereUuid('uuid')->name('admin.digital-entitlements.limit')->middleware('permission:manage-digital-access');
+    Route::post('digital-entitlements/{uuid}/revoke', [DigitalEntitlementController::class, 'revoke'])->whereUuid('uuid')->name('admin.digital-entitlements.revoke')->middleware('permission:manage-digital-access');
+    Route::post('digital-entitlements/{uuid}/restore', [DigitalEntitlementController::class, 'restore'])->whereUuid('uuid')->name('admin.digital-entitlements.restore')->middleware('permission:manage-digital-access');
 });
 
 /*
