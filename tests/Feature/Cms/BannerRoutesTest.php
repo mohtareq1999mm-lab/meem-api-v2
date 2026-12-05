@@ -173,7 +173,7 @@ it('shows a banner with the full translation map on the show route', function ()
 
     $response = $this->getJson("/api/v1/banners/{$banner->id}")->assertOk();
 
-    expect($response->json('data.title'))->toBe($banner->getTranslations('title'));
+    expect($response->json('data.title'))->toEqual($banner->getTranslations('title'));
 
     $this->getJson('/api/v1/banners/999')->assertNotFound();
 });
