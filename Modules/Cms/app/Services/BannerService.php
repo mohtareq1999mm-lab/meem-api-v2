@@ -45,7 +45,7 @@ class BannerService
     {
         $banner = Banner::active()->search('slug', $slug, app()->getLocale())->first();
         if ($banner && $with_products !== 'false') {
-            $banner->load(['products' => fn ($q) => $q->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq))]);
+            $banner->load(['products' => fn ($q) => $q->scopes(['active'])->tap(fn ($qq) => $this->applyChannelHomeFilter($qq))]);
             app(ProductService::class)->enrichCollectionWithPricing($banner->products);
         }
 

@@ -14,6 +14,12 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property int $id
+ * @property int|bool $status
+ * @property int $order
+ * @property string|null $slug
+ */
 // Parity port of Marvel\Database\Models\Banner
 // (legacy packages/marvel/src/Database/Models/Banner.php lines 13-73).
 class Banner extends Model implements HasMedia, Sortable

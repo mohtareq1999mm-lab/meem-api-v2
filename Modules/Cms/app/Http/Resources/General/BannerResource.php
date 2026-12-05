@@ -23,8 +23,8 @@ class BannerResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->getTranslation('description', app()->getLocale()),
             'image' => [
-                'desktop' => $this?->getFirstMediaUrl('banners-desktop'),
-                'mobile' => $this?->getFirstMediaUrl('banners-mobile'),
+                'desktop' => $this->getFirstMediaUrl('banners-desktop'),
+                'mobile' => $this->getFirstMediaUrl('banners-mobile'),
             ],
             'status' => (bool) $this->status,
             'products' => $this->whenLoaded('products', function () {
