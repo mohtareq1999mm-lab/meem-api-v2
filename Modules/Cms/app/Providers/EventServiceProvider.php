@@ -4,7 +4,13 @@ namespace Modules\Cms\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Modules\Cms\Models\Hero;
+use Modules\Cms\Models\Section;
+use Modules\Cms\Models\SectionType;
+use Modules\Cms\Models\SectionTypeSetting;
 use Modules\Cms\Observers\HeroObserver;
+use Modules\Cms\Observers\SectionObserver;
+use Modules\Cms\Observers\SectionTypeObserver;
+use Modules\Cms\Observers\SectionTypeSettingObserver;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -26,6 +32,9 @@ class EventServiceProvider extends ServiceProvider
      */
     protected $observers = [
         Hero::class => [HeroObserver::class],
+        Section::class => [SectionObserver::class],
+        SectionType::class => [SectionTypeObserver::class],
+        SectionTypeSetting::class => [SectionTypeSettingObserver::class],
     ];
 
     /**
