@@ -8,6 +8,7 @@ use Modules\Product\Http\Controllers\ProductController;
 use Modules\Product\Http\Controllers\ProductExportController;
 use Modules\Product\Http\Controllers\ProductImportController;
 use Modules\Product\Http\Controllers\ProductTypeController;
+use Modules\Product\Http\Controllers\ReviewController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 260-261 and 275 (bulk-delete is POST) (admin products),
@@ -63,6 +64,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::post('digital-entitlements/{uuid}/revoke', [DigitalEntitlementController::class, 'revoke'])->whereUuid('uuid')->name('admin.digital-entitlements.revoke')->middleware('permission:manage-digital-access');
     Route::post('digital-entitlements/{uuid}/restore', [DigitalEntitlementController::class, 'restore'])->whereUuid('uuid')->name('admin.digital-entitlements.restore')->middleware('permission:manage-digital-access');
 
+    // B4 reviews: legacy Rest/Routes.php lines 240-243.
+    Route::patch('reviews/{id}/toggle-approve', [ReviewController::class, 'toggleApproveReview'])->middleware('permission:approve-reviews');
+    Route::apiResource('reviews', ReviewController::class)->middleware('permission:view-contacts|update-contact|delete-contact|approve-reviews|delete-reviews')->except(['store', 'update']);
+
     // K9 product-type: legacy Rest/Routes.php lines 395-414, no extra permission gate.
     Route::get('product-type', ProductTypeController::class);
 });
@@ -74,4 +79,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
     Route::get('products', [GeneralProductController::class, 'index']);
     Route::get('products/{slug}', [GeneralProductController::class, 'getProductBySlug']);
+});
+
+/*
+ * B4 storefront product reviews: legacy routes/api.php lines 325-326, in the authenticated customer group
+ * (api + auth:sanctum + throttle:authenticated, line 267) under the v1/general prefix.
+ */
+Route::prefix('v1/general')->middleware(['api', 'auth:sanctum', 'throttle:authenticated'])->group(function () {
+    Route::post('products/{id}/reviews', [GeneralProductController::class, 'addProductReview']);
+    Route::put('products/reviews/{id}', [GeneralProductController::class, 'updateProductReview']);
 });

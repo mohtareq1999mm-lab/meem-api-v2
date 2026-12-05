@@ -17,16 +17,18 @@ use Illuminate\Support\Collection;
 use Modules\Catalog\Models\Category;
 use Modules\Currency\Services\CurrencyService;
 use Modules\Product\Http\Requests\ProductIndexRequest;
+use Modules\Product\Http\Requests\ReviewCreateRequest;
+use Modules\Product\Http\Requests\ReviewUpdateRequest;
 use Modules\Product\Http\Resources\General\ProductCollectionMini;
 use Modules\Product\Http\Resources\General\ProductMiniResource;
 use Modules\Product\Http\Resources\General\ProductResource;
+use Modules\Product\Http\Resources\General\ReviewResource;
 use Modules\Product\Models\Product;
 
 // Parity port of App\Http\Controllers\Api\General\ProductController, public reads only
 // (legacy app/Http/Controllers/Api/General/ProductController.php lines 1-257: index 53-79,
 // buildStrategyResponse 81-116, buildFallbackResponse 118-166, getProductBySlug 239-257).
-// The review methods (259-287) belong to the reviews module, whose routes (api.php 325-326, auth
-// group) are out of catalog scope (spec.md), so S22 strips them.
+// The review methods (259-287) were stripped by S22 and are restored by B4 (routes api.php 325-326).
 class ProductController extends CoreController
 {
     use ApiResponse, HasCache;
@@ -251,5 +253,37 @@ class ProductController extends CoreController
         }
 
         return $this->apiResponse(FETCH_DATA_SUCCESSFULLY, 200, true, ProductResource::make($product));
+    }
+
+    /**
+     * Add a product review.
+     *
+     * @return JsonResponse 404 if product not found.
+     */
+    public function addProductReview(ReviewCreateRequest $request, string $id): JsonResponse
+    {
+        $review = $this->productService->addProductReview($request, $id);
+
+        if (! $review) {
+            return $this->apiResponse(NOT_FOUND, 404, false);
+        }
+
+        return $this->apiResponse(REVIEW_CREATED_SUCCESSFULLY, 200, true, ReviewResource::make($review));
+    }
+
+    /**
+     * Update a product review. Only the review author can update their review.
+     *
+     * @return JsonResponse 404 if review not found or not owned by user.
+     */
+    public function updateProductReview(ReviewUpdateRequest $request, string $id): JsonResponse
+    {
+        $review = $this->productService->updateProductReview($request, $id);
+
+        if (! $review) {
+            return $this->apiResponse(NOT_FOUND, 404, false);
+        }
+
+        return $this->apiResponse(REVIEW_UPDATED_SUCCESSFULLY, 200, true, ReviewResource::make($review));
     }
 }

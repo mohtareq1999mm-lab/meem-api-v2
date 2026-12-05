@@ -5,7 +5,9 @@ namespace App\Services\General;
 use App\Services\Pricing\ProductPricingService;
 use App\Services\Tax\ProductTaxPresenter;
 use App\Traits\HasChannelFilter;
+use App\Traits\MediaManager;
 use Carbon\Carbon;
+use Closure;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -15,17 +17,20 @@ use Modules\Catalog\Models\Attribute;
 use Modules\Catalog\Models\Brand;
 use Modules\Catalog\Models\Category;
 use Modules\Product\Models\Product;
+use Modules\Product\Models\Review;
 use Modules\Product\Models\Tag;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // Parity port of App\Services\General\ProductService (legacy app/Services/General/ProductService.php,
-// 1107 lines). K6b deviations (docs/specs/catalog/tickets/K6b-products-public.md): S22 reviews
-// (withAvg/withCount, rating filters and filter block, review search, review methods), S14 banners and
+// 1107 lines). K6b deviations (docs/specs/catalog/tickets/K6b-products-public.md): S22 reviews (restored
+// by B4), S14 banners and
 // sliders (relations, filters, filter blocks, relation-id filters), S16 flash sales (relation, filter
 // methods, the three flash-sale list methods), S13 productLocations loads, promotions and coupons
 // relation-id filters. Flash-sale strategy types are therefore not registered.
 class ProductService
 {
     use HasChannelFilter;
+    use MediaManager;
 
     /**
      * Storefront cross-sell display cap (plan D3/Q-04): a FIXED constant, never config.
@@ -72,6 +77,16 @@ class ProductService
         return $products->map(fn (Product $product) => $this->enrichProductWithPricing($product));
     }
 
+    /**
+     * Approved-reviews constraint shared by the withAvg/withCount aggregates.
+     *
+     * @return array<string, Closure>
+     */
+    public function approvedReviews(): array
+    {
+        return ['reviews' => fn ($q) => $q->approved()];
+    }
+
     private function productRelations(): array
     {
         return [
@@ -93,7 +108,9 @@ class ProductService
     public function buildFilteredBaseQuery(Request $request): Builder
     {
         $query = Product::query()->active()
-            ->with($this->productRelations());
+            ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews());
 
         $this->applyChannelHomeFilter($query);
         $this->applyProductFilters($query, $request);
@@ -126,7 +143,9 @@ class ProductService
         }
 
         $query = Product::query()->active()
-            ->with($this->productRelations());
+            ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews());
 
         $this->applyChannelHomeFilter($query);
         $this->applyProductFilters($query, $request);
@@ -211,7 +230,10 @@ class ProductService
                 }
             })
             ->with(array_merge($this->productRelations(), [
-            ]));
+                'reviews' => fn ($builder) => $builder->approved()->with('user'),
+            ]))
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews());
 
         $this->applyChannelHomeFilter($query);
 
@@ -243,6 +265,8 @@ class ProductService
         $limit = $request->query('limit', 10);
         $query = Product::query()->active()
             ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews())
             ->where(function ($query) {
                 $query->where(function ($q) {
                     $q->where('has_discount', true)
@@ -292,7 +316,9 @@ class ProductService
                 'has_discount', 'discount_type', 'discount_amount', 'discount_status',
                 'start_date', 'end_date',
             ])
-            ->with($this->productRelations())
+            ->with(array_merge($this->productRelations(), ['reviews']))
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews())
             ->whereNull('deleted_at')
             ->where('has_discount', true);
 
@@ -326,6 +352,7 @@ class ProductService
             ->with(['products' => function ($query) use ($qty) {
                 $query->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq));
                 $query->with($this->productRelations())
+                    ->withAvg($this->approvedReviews(), 'rating')
                     ->limit($qty);
             }])
             ->get()
@@ -349,7 +376,9 @@ class ProductService
                 'has_discount', 'discount_type', 'discount_amount', 'discount_status',
                 'start_date', 'end_date',
             ])
-            ->with($this->productRelations())
+            ->with(array_merge($this->productRelations(), ['reviews']))
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews())
             ->whereNull('deleted_at')
             ->where('has_flash_sale', false)
             ->whereDate('created_at', '>=', now()->subDays(15));
@@ -359,6 +388,68 @@ class ProductService
         $products = $query->orderByDesc('created_at')->limit($limit)->get();
 
         return $this->enrichCollectionWithPricing($products)->values();
+    }
+
+    /**
+     * Add a review to a product with optional image uploads.
+     *
+     * @return Review|null Null if product not found.
+     */
+    public function addProductReview(Request $request, int|string $id): ?Review
+    {
+        try {
+            DB::beginTransaction();
+            $product = Product::query()->active()->find($id);
+            if (! $product) {
+                return null;
+            }
+            $reviewData = $request->only(['rating', 'comment']);
+            $reviewData['user_id'] = auth()->id();
+            $reviewData['product_id'] = $id;
+
+            $review = $product->reviews()->create($reviewData);
+            if ($request->has('images')) {
+                if (! $this->uploadImages($request, 'images', $review, 'reviews', 'reviews')) {
+                    throw new HttpException(422, __('message.ERROR.REVIEW_IMAGE_UPLOAD_FAILED'));
+                }
+            }
+            DB::commit();
+
+            return $review;
+        } catch (Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Update a product review. Only the review author may update.
+     *
+     * @return Review|null Null if review not found or not owned by user.
+     */
+    public function updateProductReview(Request $request, int|string $id): ?Review
+    {
+        try {
+            DB::beginTransaction();
+            $review = Review::find($id);
+            if (! $review || $review->user_id !== auth()->id()) {
+                return null;
+            }
+
+            $reviewData = $request->only(['rating', 'comment']);
+            $review->update($reviewData);
+            if ($request->has('images')) {
+                if (! $this->uploadImages($request, 'images', $review->fresh(), 'reviews', 'reviews')) {
+                    throw new HttpException(422, __('message.ERROR.REVIEW_IMAGE_UPLOAD_FAILED'));
+                }
+            }
+            DB::commit();
+
+            return $review;
+        } catch (Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     /**
@@ -372,7 +463,9 @@ class ProductService
 
         $query = Product::query()
             ->active()
-            ->with($this->productRelations());
+            ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews());
 
         $this->applyChannelHomeFilter($query);
 
@@ -396,6 +489,8 @@ class ProductService
         $query = Product::query()
             ->active()
             ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews())
             ->whereHas('categories', function (Builder $query) use ($ParentCategories) {
                 $query->whereIn('categories.id', $ParentCategories);
             });
@@ -425,6 +520,8 @@ class ProductService
         $query = Product::query()
             ->active()
             ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews())
             ->whereHas('categories', function (Builder $query) use ($categories) {
                 $query->whereIn('categories.id', $categories);
             })
@@ -452,6 +549,8 @@ class ProductService
         $query = $product->crossSellProducts()
             ->active()
             ->with($this->productRelations())
+            ->withAvg($this->approvedReviews(), 'rating')
+            ->withCount($this->approvedReviews())
             ->where('products.id', '!=', $product->id)
             ->limit(self::STOREFRONT_DISPLAY_LIMIT);
 
@@ -469,6 +568,26 @@ class ProductService
 
         $this->applyDimensionFilters($query, $request);
 
+        $ratingMin = $request->get('rating_min');
+        $ratingMax = $request->get('rating_max');
+        if ($ratingMin !== null || $ratingMax !== null) {
+            $min = $ratingMin ?? 0;
+            $max = $ratingMax ?? 5;
+            $query->whereHas('reviews', function (Builder $builder) use ($min, $max) {
+                $builder->whereBetween('rating', [$min, $max]);
+            });
+        }
+
+        $rating = $request->get('rating');
+        if ($rating !== null) {
+            $query->whereIn('products.id', function ($sub) use ($rating) {
+                $sub->select('product_id')
+                    ->from('reviews')
+                    ->where('approved', true)
+                    ->groupBy('product_id')
+                    ->havingRaw('ROUND(AVG(rating), 1) >= ?', [(float) $rating]);
+            });
+        }
     }
 
     /**
@@ -570,6 +689,10 @@ class ProductService
                 $variantQuery->where('sku', 'like', "%{$term}%");
             });
 
+            $builder->orWhereHas('reviews', function (Builder $reviewQuery) use ($term) {
+                $reviewQuery->where('comment', 'like', '%'.$term.'%');
+            });
+
             $builder->orWhereHas('categories', function (Builder $categoryQuery) use ($term, $locale) {
                 $this->applyTranslatableLike($categoryQuery, 'name', $term, $locale);
             });
@@ -667,6 +790,7 @@ class ProductService
             'width' => ['en' => 'Width', 'ar' => 'العرض'],
             'length' => ['en' => 'Length', 'ar' => 'الطول'],
             'weight' => ['en' => 'Weight', 'ar' => 'الوزن'],
+            'rating' => ['en' => 'Rating', 'ar' => 'التقييم'],
         ];
 
         $brands = Brand::active()
@@ -736,6 +860,24 @@ class ProductService
                     'data' => $values,
                 ];
             }
+        }
+
+        $ratingValues = Review::approved()
+            ->whereIn('product_id', $filteredIds)
+            ->select('product_id', DB::raw('ROUND(AVG(rating)) as avg_rating'))
+            ->groupBy('product_id')
+            ->get()
+            ->pluck('avg_rating')
+            ->unique()
+            ->sort()
+            ->values()
+            ->toArray();
+        if (! empty($ratingValues)) {
+            $filters[] = [
+                'display' => $displayLabels['rating'][app()->getLocale()],
+                'key' => 'rating',
+                'data' => $ratingValues,
+            ];
         }
 
         $attributes = Attribute::with(['values' => fn ($q) => $q->whereHas('productVariants', fn ($pq) => $pq->whereIn('product_id', $filteredIds))])->get();
