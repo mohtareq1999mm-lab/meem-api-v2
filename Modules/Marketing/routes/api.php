@@ -1,7 +1,12 @@
 <?php
 
+use App\Enums\Permission as P;
 use Illuminate\Support\Facades\Route;
+use Modules\Marketing\Http\Controllers\CouponAssignmentController;
+use Modules\Marketing\Http\Controllers\CouponConfigurationController;
 use Modules\Marketing\Http\Controllers\CouponController;
+use Modules\Marketing\Http\Controllers\CouponRulesController;
+use Modules\Marketing\Http\Controllers\CouponTargetingController;
 use Modules\Marketing\Http\Controllers\FlashSaleController;
 use Modules\Marketing\Http\Controllers\General\FlashSaleController as GeneralFlashSaleController;
 use Modules\Marketing\Http\Controllers\General\PromotionController as GeneralPromotionController;
@@ -15,8 +20,26 @@ use Modules\Marketing\Http\Controllers\PromotionController;
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     Route::apiResource('promotions', PromotionController::class);
 
-    // B2a coupons: legacy Rest/Routes.php line 320 (apiResource; sub-routes land in B2b/B2c).
+    // B2a/B2b coupons: legacy Rest/Routes.php lines 307-333.
+    Route::prefix('coupons/{coupon}')->group(function () {
+        Route::get('assignments', [CouponAssignmentController::class, 'index'])->middleware('permission:view-coupon-assignments');
+        Route::post('assignments', [CouponAssignmentController::class, 'store'])->middleware('permission:create-coupon-assignment');
+        Route::get('assignments/{assignment}', [CouponAssignmentController::class, 'show'])->middleware('permission:view-coupon-assignments');
+        Route::put('assignments/{assignment}', [CouponAssignmentController::class, 'update'])->middleware('permission:update-coupon-assignment');
+        Route::delete('assignments/{assignment}', [CouponAssignmentController::class, 'destroy'])->middleware('permission:delete-coupon-assignment');
+    });
+    // Static rule-catalog route MUST precede apiResource('coupons') so GET coupons/rules is not
+    // captured by coupons/{coupon} (show).
+    Route::get('coupons/rules', [CouponRulesController::class, 'show'])->name('api.admin.coupons.rules');
     Route::apiResource('coupons', CouponController::class);
+    Route::prefix('coupons')->group(function () {
+        Route::post('validate-configuration', [CouponConfigurationController::class, 'validateConfiguration'])->name('api.admin.coupons.validate-config')->middleware('permission:'.P::COUPONS_VALIDATE_CONFIG);
+        Route::get('{id}/usage-info', [CouponConfigurationController::class, 'getUsageInfo'])->whereNumber('id')->name('api.admin.coupons.usage-info')->middleware('permission:'.P::COUPONS_USAGE_INFO);
+        Route::post('{id}/suggest-fix', [CouponConfigurationController::class, 'suggestFix'])->whereNumber('id')->name('api.admin.coupons.suggest-fix')->middleware('permission:'.P::COUPONS_SUGGEST_FIX);
+        Route::get('{id}/targeting', [CouponTargetingController::class, 'show'])->whereNumber('id')->name('api.admin.coupons.targeting.show')->middleware('permission:'.P::COUPONS_TARGETING_SHOW);
+        Route::put('{id}/targeting', [CouponTargetingController::class, 'upsert'])->whereNumber('id')->name('api.admin.coupons.targeting.upsert')->middleware('permission:'.P::COUPONS_TARGETING_UPDATE);
+        Route::delete('{id}/targeting', [CouponTargetingController::class, 'destroy'])->whereNumber('id')->name('api.admin.coupons.targeting.destroy')->middleware('permission:'.P::COUPONS_TARGETING_DELETE);
+    });
 
     // B1 flash sale: legacy Rest/Routes.php lines 298-302.
     Route::put('flash-sale/reorder', [FlashSaleController::class, 'reorder'])->middleware('permission:update-flash-sale');
