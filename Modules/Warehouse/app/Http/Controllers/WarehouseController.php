@@ -29,18 +29,18 @@ class WarehouseController extends WmsAdminController
         private WarehouseService $warehouses,
         private WarehouseAccess $access,
     ) {
-        $this->middleware('permission:' . Permission::WAREHOUSES_INDEX, ['only' => ['index']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_SHOW, ['only' => ['show', 'dashboard']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_CREATE, ['only' => ['store']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_UPDATE, ['only' => ['update']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_SET_DEFAULT, ['only' => ['setDefault']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_ACTIVATE, ['only' => ['activate']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_DEACTIVATE, ['only' => ['deactivate']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_DELETE, ['only' => ['destroy']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_USERS_VIEW, ['only' => ['users']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_USERS_ASSIGN, ['only' => ['assignUsers']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_USERS_REMOVE_BULK, ['only' => ['removeUsers']]);
-        $this->middleware('permission:' . Permission::WAREHOUSES_USERS_REMOVE, ['only' => ['removeUser']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_INDEX, ['only' => ['index']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_SHOW, ['only' => ['show', 'dashboard']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_CREATE, ['only' => ['store']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_UPDATE, ['only' => ['update']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_SET_DEFAULT, ['only' => ['setDefault']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_ACTIVATE, ['only' => ['activate']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_DEACTIVATE, ['only' => ['deactivate']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_DELETE, ['only' => ['destroy']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_USERS_VIEW, ['only' => ['users']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_USERS_ASSIGN, ['only' => ['assignUsers']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_USERS_REMOVE_BULK, ['only' => ['removeUsers']]);
+        $this->middleware('permission:'.Permission::WAREHOUSES_USERS_REMOVE, ['only' => ['removeUser']]);
     }
 
     /**
@@ -50,7 +50,7 @@ class WarehouseController extends WmsAdminController
     {
         $query = Warehouse::query()->orderBy('id');
 
-        if (!auth()->user()->can('manage-warehouse')) {
+        if (! auth()->user()->can('manage-warehouse')) {
             $home = $this->access->warehouseIdFor(auth()->user());
             if ($home === null) {
                 throw new AuthorizationException('Forbidden warehouse operation.');

@@ -37,7 +37,7 @@ it('rejects the warehouse routes without a token', function () {
 
 it('gates routes on their permission', function () {
     $wh = whsMake();
-    whsAdmin(['warehouses.index']);
+    whsAdmin(['warehouses.index', 'manage-warehouse']);
 
     $this->getJson('/api/v1/admin/warehouses')->assertOk();
     $this->getJson("/api/v1/admin/warehouses/{$wh->id}")->assertForbidden();

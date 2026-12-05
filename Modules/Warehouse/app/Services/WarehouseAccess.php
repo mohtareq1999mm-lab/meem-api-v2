@@ -35,7 +35,7 @@ class WarehouseAccess
      */
     public function isGlobalShipmentReader(mixed $user): bool
     {
-        if (! $user || !method_exists($user, 'hasPermissionTo')) {
+        if (! $user || ! method_exists($user, 'hasPermissionTo')) {
             return false;
         }
 
@@ -54,7 +54,7 @@ class WarehouseAccess
 
     public function allows(mixed $user, ?int $warehouseId, string $permission): bool
     {
-        if (! $user || !method_exists($user, 'hasPermissionTo')) {
+        if (! $user || ! method_exists($user, 'hasPermissionTo')) {
             return false;
         }
 

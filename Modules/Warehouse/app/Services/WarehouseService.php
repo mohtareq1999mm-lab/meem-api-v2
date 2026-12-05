@@ -43,7 +43,7 @@ class WarehouseService
         // Global SoftDeletes scope excludes trashed rows: a soft-deleted
         // default is never the effective default (exactly-one-ACTIVE-default).
         $warehouse = Warehouse::where('is_default', true)->orderBy('id')->first();
-        if (!$warehouse) {
+        if (! $warehouse) {
             throw new RuntimeException(__('wms.warehouse.no_default'));
         }
         $this->assertActive($warehouse);
