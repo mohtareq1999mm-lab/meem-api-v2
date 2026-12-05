@@ -11,6 +11,8 @@ return [
     'flow_status_inflight_block' => 'Cannot deactivate status :code while in-flight orders are using it.',
     'flow_statuses_required' => 'The flow must contain at least one status.',
     'flow_statuses_duplicate' => 'The flow must not contain duplicate statuses.',
+    'flow_not_configured' => 'No active order flow is configured for this shipping type.',
+    'status_target_forbidden' => 'You are not authorized to move orders to :status.',
     'flow_statuses_unknown' => 'One or more statuses do not exist.',
     'flow_status_inactive' => 'Status :code is inactive and cannot be added to a flow.',
     'flow_deactivate_last_active' => 'Cannot deactivate the last active flow for this shipping type.',

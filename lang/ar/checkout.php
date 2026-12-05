@@ -11,6 +11,8 @@ return [
     'flow_status_inflight_block' => 'لا يمكن إلغاء تنشيط الحالة :code أثناء وجود طلبات جارية تستخدمها.',
     'flow_statuses_required' => 'يجب أن يحتوي المسار على حالة واحدة على الأقل.',
     'flow_statuses_duplicate' => 'يجب ألا يحتوي المسار على حالات مكررة.',
+    'flow_not_configured' => 'لا يوجد مسار طلب نشط معد لنوع الشحن هذا.',
+    'status_target_forbidden' => 'غير مصرح لك بنقل الطلبات إلى الحالة :status.',
     'flow_statuses_unknown' => 'واحدة أو أكثر من الحالات غير موجودة.',
     'flow_status_inactive' => 'الحالة :code غير نشطة ولا يمكن إضافتها إلى المسار.',
     'flow_deactivate_last_active' => 'لا يمكن إلغاء تنشيط آخر مسار نشط لنوع الشحن هذا.',

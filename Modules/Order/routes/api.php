@@ -7,6 +7,7 @@ use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
 use Modules\Order\Http\Controllers\OrderFlowController;
 use Modules\Order\Http\Controllers\OrderStatusCatalogController;
+use Modules\Order\Http\Controllers\OrderStatusOptionsController;
 
 /*
  * B8a cart: legacy packages/marvel/src/Rest/Routes.php lines 418-427 (verbatim URLs, middleware and verbs).
@@ -46,6 +47,14 @@ Route::prefix('v1/admin/order-flows')->middleware(['api', 'auth:sanctum', 'throt
 Route::prefix('v1/admin/order-flow-inputs')->middleware(['api', 'lang', 'auth:sanctum', 'throttle:admin'])->group(function () {
     Route::put('{id}', [FlowInputController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_FLOW_INPUTS_UPDATE)->name('api.admin.order-flow-inputs.update');
     Route::delete('{id}', [FlowInputController::class, 'destroy'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_FLOW_INPUTS_DELETE)->name('api.admin.order-flow-inputs.destroy');
+});
+
+/*
+ * B8d per-order available transitions (legacy packages/marvel/src/Rest/Routes.php line 216).
+ * The legacy gate is auth only; the controller enforces view-orders/view-order or ownership.
+ */
+Route::prefix('v1/admin/orders')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('{id}/statuses', [OrderStatusOptionsController::class, 'index'])->whereNumber('id')->name('api.admin.orders.statuses');
 });
 
 /*

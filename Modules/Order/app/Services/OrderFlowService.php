@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Order\Services;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Modules\Order\Models\FlowInput;
+use Modules\Order\Models\Order;
 use Modules\Order\Models\OrderFlow;
 use Modules\Order\Models\OrderStatus;
+use RuntimeException;
 
 /**
  * Order flow authority — parity port of legacy app/Services/OrderFlow/OrderFlowService.php.
@@ -368,5 +371,152 @@ class OrderFlowService
     public static function targetStatusPermission(string $code): string
     {
         return self::TARGET_STATUS_PERMISSION_PREFIX.$code;
+    }
+
+    /**
+     * @return Collection<int, OrderStatus>
+     */
+    public function orderedStatuses(OrderFlow $flow): Collection
+    {
+        return $flow->statuses()->orderBy('order_flow_statuses.sort_order')->get();
+    }
+
+    public function firstStatus(OrderFlow $flow): OrderStatus
+    {
+        $first = $this->orderedStatuses($flow)->first();
+
+        if (! $first) {
+            throw new RuntimeException(__('checkout.flow_not_configured'));
+        }
+
+        return $first;
+    }
+
+    public function nextStatus(OrderFlow $flow, string $fromCode): ?OrderStatus
+    {
+        $ordered = $this->orderedStatuses($flow)->values();
+        $index = $ordered->search(fn (OrderStatus $status): bool => $status->code === $fromCode);
+
+        if ($index === false) {
+            return null;
+        }
+
+        return $ordered->get($index + 1);
+    }
+
+    public function statusIdForCode(string $code): ?int
+    {
+        $id = OrderStatus::query()->where('code', $code)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /**
+     * Does the actor hold the granular permission for the target status?
+     * A null actor means system-driven (callbacks, jobs, console): those paths are authorized by
+     * their own context (provider verification, expiry policy), so they pass here.
+     */
+    public function userCanTransitionTo(mixed $user, string $code): bool
+    {
+        if ($user === null) {
+            return true;
+        }
+
+        try {
+            if (method_exists($user, 'hasPermissionTo')) {
+                return (bool) $user->hasPermissionTo(self::targetStatusPermission($code));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return false;
+    }
+
+    /**
+     * @throws AuthorizationException (renders 403)
+     */
+    public function assertUserCanTransitionTo(mixed $user, string $code): void
+    {
+        if (! $this->userCanTransitionTo($user, $code)) {
+            throw new AuthorizationException(
+                __('checkout.status_target_forbidden', ['status' => $code])
+            );
+        }
+    }
+
+    /**
+     * Flow-side transition check. Union semantics with the legacy map: anything the legacy map allows
+     * stays allowed; logistics steps additionally require immediate succession in the order's flow.
+     *
+     * Supervised exits (mirror the shipment machine, keep flows linear):
+     * - completed: payment milestone, reachable from any non-terminal flow status.
+     * - cancelled: universal exit EXCEPT from completed, delivered and cancelled.
+     * - failed_delivery / returned: carrier exits around out_for_delivery.
+     * Transitions INTO an inactive status are fail-closed.
+     */
+    public function allowsFlowTransition(?Order $order, string $from, string $to): bool
+    {
+        if (! self::orderFlowColumnsAvailable() || ! $order || ! $order->flow_id) {
+            return false;
+        }
+
+        if ($from === $to) {
+            return true;
+        }
+
+        if (in_array($from, ['delivered', 'cancelled'], true)) {
+            return false;
+        }
+
+        if ($to === 'cancelled') {
+            return $from !== 'completed';
+        }
+
+        if ($to === 'completed') {
+            return true;
+        }
+
+        if ($to === 'delivered' && $from === 'completed') {
+            // Terminal absorption: a completed (paid) order reaches delivered via shipment
+            // confirmation without walking every logistics stage.
+            return true;
+        }
+
+        if ($to === 'failed_delivery') {
+            return $from === 'out_for_delivery';
+        }
+
+        if ($to === 'returned') {
+            return in_array($from, ['failed_delivery', 'out_for_delivery'], true);
+        }
+
+        $flow = OrderFlow::query()->find($order->flow_id);
+
+        if (! $flow) {
+            return false;
+        }
+
+        $next = $this->nextStatus($flow, $from);
+
+        return $next !== null && $next->code === $to && (bool) $next->is_active;
+    }
+
+    /**
+     * Flow-less migration-window advisory targets (ADR 0004): where may this order go when it has no
+     * assigned flow? The transition GUARD is flow-only, so this advisory surface is the legacy static
+     * map moved behind the flow module.
+     *
+     * @return array<int, string>
+     */
+    public static function flowlessAdvisoryTargets(?string $from): array
+    {
+        return [
+            'pending' => ['pending', 'processing', 'completed', 'cancelled'],
+            'processing' => ['processing', 'completed', 'cancelled'],
+            'completed' => ['completed', 'delivered'],
+            'delivered' => ['delivered'],
+            'cancelled' => ['cancelled'],
+        ][(string) $from] ?? [];
     }
 }
