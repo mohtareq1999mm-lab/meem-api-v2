@@ -8,8 +8,8 @@ class CouponClaimRequirement
 {
     public static function forCoupon($coupon): bool
     {
-        $targeting = $coupon?->targeting ?? null;
+        $targeting = optional($coupon)->targeting;
 
-        return (bool) ($targeting?->require_claim ?? false);
+        return (bool) optional($targeting)->require_claim;
     }
 }

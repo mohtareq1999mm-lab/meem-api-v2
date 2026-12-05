@@ -21,7 +21,7 @@ class SendUserCouponAssignedNotification implements ShouldQueue
     {
         $user = $event->assignment->user;
 
-        if (! $user || $user->type !== UserType::USER->value) {
+        if (! $user || $user->getAttribute('type') !== UserType::USER->value) {
             // Observable skip: non-customer assignees (e.g. admins) never receive coupon.assigned by design.
             Log::info('coupon.assigned.skipped_non_user', [
                 'coupon_id' => $event->assignment->coupon_id,

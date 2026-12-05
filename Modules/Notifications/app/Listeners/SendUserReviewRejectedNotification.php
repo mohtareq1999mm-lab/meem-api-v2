@@ -25,7 +25,7 @@ class SendUserReviewRejectedNotification implements ShouldQueue
         if (! $user) {
             return;
         }
-        if (($user->type ?? null) !== UserType::USER->value) {
+        if ($user->getAttribute('type') !== UserType::USER->value) {
             return;
         }
         $user->notify(new UserReviewRejectedNotification($event->review));

@@ -38,8 +38,8 @@ class UserReviewRejectedNotification extends Notification implements ShouldQueue
                 'ar' => __('notifications.review.rejected.title', [], 'ar'),
             ],
             'message' => [
-                'en' => __('notifications.review.rejected.body', ['product_name' => $this->review->product?->name ?? ''], 'en'),
-                'ar' => __('notifications.review.rejected.body', ['product_name' => $this->review->product?->name ?? ''], 'ar'),
+                'en' => __('notifications.review.rejected.body', ['product_name' => data_get($this->review, 'product.name', '')], 'en'),
+                'ar' => __('notifications.review.rejected.body', ['product_name' => data_get($this->review, 'product.name', '')], 'ar'),
             ],
             'icon' => 'star',
             'resource_type' => 'review',

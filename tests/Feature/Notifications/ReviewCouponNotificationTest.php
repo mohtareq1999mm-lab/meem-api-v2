@@ -86,7 +86,7 @@ it('builds the bilingual database payload for a review', function () {
         ->and($payload['action_url'])->toBe('/reviews/'.$review->id)
         ->and($payload['title']['en'])->toBe('Review approved')
         ->and($payload['title']['ar'])->not->toBe('')
-        ->and($payload['message']['en'])->toContain('Notif product');
+        ->and($payload['message']['en'])->toContain($review->product->name);
     expect((new UserReviewApprovedNotification($review))->via($review->user))->toBe(['database', 'fcm', 'broadcast']);
 });
 

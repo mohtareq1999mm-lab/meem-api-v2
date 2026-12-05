@@ -38,8 +38,8 @@ class UserReviewApprovedNotification extends Notification implements ShouldQueue
                 'ar' => __('notifications.review.approved.title', [], 'ar'),
             ],
             'message' => [
-                'en' => __('notifications.review.approved.body', ['product_name' => $this->review->product?->name ?? ''], 'en'),
-                'ar' => __('notifications.review.approved.body', ['product_name' => $this->review->product?->name ?? ''], 'ar'),
+                'en' => __('notifications.review.approved.body', ['product_name' => data_get($this->review, 'product.name', '')], 'en'),
+                'ar' => __('notifications.review.approved.body', ['product_name' => data_get($this->review, 'product.name', '')], 'ar'),
             ],
             'icon' => 'star',
             'resource_type' => 'review',
