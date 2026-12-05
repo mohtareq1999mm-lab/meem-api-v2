@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
 use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
+use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
+use Modules\Cms\Http\Controllers\SliderController;
 
 /*
  * M1 banners: parity port of legacy Rest/Routes.php lines 219-221 (admin) and
@@ -15,6 +17,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::put('banner/change-status', [BannerController::class, 'changeStatus'])->middleware('permission:update-banners');
     Route::post('banner/reorder', [BannerController::class, 'reorder'])->middleware('permission:update-banners');
     Route::apiResource('banners', BannerController::class)->middleware('permission:view-banners|create-banners|update-banners|delete-banners');
+
+    // ==================================== slider (M2) ========================/
+    // Legacy Rest/Routes.php lines 173-176. Note PATCH change-status and PUT reorder.
+    Route::patch('sliders/change-status', [SliderController::class, 'changeStatus'])->middleware('permission:update-slider');
+    Route::put('sliders/reorder', [SliderController::class, 'reorder'])->middleware('permission:update-slider');
+    Route::apiResource('sliders', SliderController::class)->middleware('permission:view-slider|create-slider|update-slider|delete-slider');
 });
 
 /*
@@ -24,4 +32,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
     Route::get('banners', [GeneralBannerController::class, 'index']);
     Route::get('banners/{slug}', [GeneralBannerController::class, 'getBannerBySlug']);
+    // M2: legacy routes/api.php lines 79-80.
+    Route::get('sliders', [GeneralSliderController::class, 'index']);
+    Route::get('sliders/{slug}', [GeneralSliderController::class, 'getSliderBySlug']);
 });

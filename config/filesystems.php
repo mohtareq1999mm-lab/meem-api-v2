@@ -93,6 +93,14 @@ return [
             'visibility' => 'public',
         ],
 
+        // M2: legacy config/filesystems.php lines 86-91.
+        'sliders' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/sliders'),
+            'url' => env('APP_URL').'/storage/sliders',
+            'visibility' => 'public',
+        ],
+
         // K6a: legacy config/filesystems.php lines 92-97.
         'products' => [
             'driver' => 'local',
