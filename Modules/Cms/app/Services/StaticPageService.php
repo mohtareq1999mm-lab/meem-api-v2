@@ -251,7 +251,6 @@ class StaticPageService
             $normalized['config'] = null;
         }
 
-
         // Ensure content defaults to empty map for text if not supplied? Let validation handle required.
         return $normalized;
     }
