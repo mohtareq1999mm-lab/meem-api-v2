@@ -1,0 +1,24 @@
+<?php
+
+namespace Modules\Order\Http\Resources;
+
+use App\Support\LocalizedName;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+// Parity port of legacy app/Http/Resources/OrderStatusResource.php (all lines).
+class OrderStatusResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'code' => $this->code,
+            'name' => LocalizedName::for($this->resource, 'name'),
+            'description' => $this->description,
+            'is_active' => (bool) $this->is_active,
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
+        ];
+    }
+}

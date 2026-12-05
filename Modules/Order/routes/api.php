@@ -1,7 +1,12 @@
 <?php
 
+use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Order\Http\Controllers\CartController;
+use Modules\Order\Http\Controllers\FlowDefinitionController;
+use Modules\Order\Http\Controllers\FlowInputController;
+use Modules\Order\Http\Controllers\OrderFlowController;
+use Modules\Order\Http\Controllers\OrderStatusCatalogController;
 
 /*
  * B8a cart: legacy packages/marvel/src/Rest/Routes.php lines 418-427 (verbatim URLs, middleware and verbs).
@@ -16,4 +21,37 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:cart', 'lang'])->grou
     Route::put('cart/update-item', [CartController::class, 'update']);
     Route::delete('cart/delete-item/{itemId}', [CartController::class, 'deleteItemFromCart']);
     Route::delete('cart/delete-items', [CartController::class, 'destroy']);
+});
+
+/*
+ * B8b order statuses catalog + order flows + flow inputs:
+ * legacy packages/marvel/src/Rest/Routes.php lines 550-566 (verbatim URLs, gates and names).
+ */
+Route::prefix('v1/admin/order-statuses')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [OrderStatusCatalogController::class, 'index'])->middleware('permission:'.Permission::ORDER_STATUSES_INDEX)->name('api.admin.order-statuses.index');
+    Route::get('{id}', [OrderStatusCatalogController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_STATUSES_SHOW)->name('api.admin.order-statuses.show');
+    Route::put('{id}', [OrderStatusCatalogController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_STATUSES_UPDATE)->name('api.admin.order-statuses.update');
+});
+
+Route::prefix('v1/admin/order-flows')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [OrderFlowController::class, 'index'])->middleware('permission:'.Permission::ORDER_FLOWS_INDEX)->name('api.admin.order-flows.index');
+    Route::post('/', [OrderFlowController::class, 'store'])->middleware('permission:'.Permission::ORDER_FLOWS_CREATE)->name('api.admin.order-flows.store');
+    Route::get('{id}', [OrderFlowController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_FLOWS_SHOW)->name('api.admin.order-flows.show');
+    Route::put('{id}', [OrderFlowController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_FLOWS_UPDATE)->name('api.admin.order-flows.update');
+    // Flow Input definitions (dynamic inputs).
+    Route::get('{flowId}/inputs', [FlowInputController::class, 'index'])->whereNumber('flowId')->middleware('permission:'.Permission::ORDER_FLOWS_INPUTS_INDEX)->name('api.admin.order-flows.inputs.index');
+    Route::post('{flowId}/inputs', [FlowInputController::class, 'store'])->whereNumber('flowId')->middleware('permission:'.Permission::ORDER_FLOWS_INPUTS_CREATE)->name('api.admin.order-flows.inputs.store');
+});
+
+Route::prefix('v1/admin/order-flow-inputs')->middleware(['api', 'lang', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::put('{id}', [FlowInputController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_FLOW_INPUTS_UPDATE)->name('api.admin.order-flow-inputs.update');
+    Route::delete('{id}', [FlowInputController::class, 'destroy'])->whereNumber('id')->middleware('permission:'.Permission::ORDER_FLOW_INPUTS_DELETE)->name('api.admin.order-flow-inputs.destroy');
+});
+
+/*
+ * B8b public flow discovery (legacy routes/api.php lines 141, 144): guest-safe, no auth.
+ */
+Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
+    Route::get('order-flows/available', [FlowDefinitionController::class, 'available'])->name('api.order-flows.available');
+    Route::get('order-flows/by-shipping-type/{shippingType}', [FlowDefinitionController::class, 'byShippingType'])->name('api.order-flows.by-shipping-type');
 });
