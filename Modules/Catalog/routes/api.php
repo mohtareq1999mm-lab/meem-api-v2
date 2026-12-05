@@ -6,6 +6,8 @@ use Modules\Catalog\Http\Controllers\BrandController;
 use Modules\Catalog\Http\Controllers\BrandExportController;
 use Modules\Catalog\Http\Controllers\BrandImportController;
 use Modules\Catalog\Http\Controllers\CategoryController;
+use Modules\Catalog\Http\Controllers\CategoryExportController;
+use Modules\Catalog\Http\Controllers\CategoryImportController;
 use Modules\Catalog\Http\Controllers\General\BrandController as GeneralBrandController;
 use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCategoryController;
 
@@ -47,6 +49,22 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // Legacy order: the import/export routes (K5) and the bulk-delete trio come
     // before the apiResource, exactly as in the legacy file.
     Route::put('categories/feature', [CategoryController::class, 'addOrRemoveCategoryFromFeature'])->middleware('permission:update-category');
+
+    // Custom import/export routes MUST precede apiResource('categories') so
+    // single-segment GETs (e.g. /categories/export) are not captured by categories/{category}.
+    // Legacy packages/marvel/src/Rest/Routes.php lines 172-176.
+    Route::post('categories/import', [CategoryImportController::class, 'import'])->name('admin.categories.import')->middleware('permission:import-category');
+    Route::get('categories/import/sample', [CategoryImportController::class, 'downloadSample'])->name('admin.categories.import.sample')->middleware('permission:import-category');
+    Route::get('categories/import/{id}', [CategoryImportController::class, 'status'])->whereNumber('id')->name('admin.categories.import.status')->middleware('permission:import-category');
+    Route::post('categories/import/{id}/cancel', [CategoryImportController::class, 'cancel'])->whereNumber('id')->name('admin.categories.import.cancel')->middleware('permission:import-category');
+    Route::get('categories/import/{id}/download-errors', [CategoryImportController::class, 'downloadErrors'])->whereNumber('id')->name('admin.categories.import.download-errors')->middleware('permission:import-category');
+
+    // Legacy packages/marvel/src/Rest/Routes.php lines 177-180. The legacy file has no
+    // POST categories/export (unlike brands), so neither does this one.
+    Route::get('categories/export', [CategoryExportController::class, 'export'])->name('admin.categories.export')->middleware('permission:export-category');
+    Route::get('categories/export/{id}', [CategoryExportController::class, 'status'])->whereNumber('id')->name('admin.categories.export.status')->middleware('permission:export-category');
+    Route::get('categories/export/{id}/download', [CategoryExportController::class, 'download'])->whereNumber('id')->name('admin.categories.export.download')->middleware('permission:export-category');
+    Route::post('categories/export/{id}/cancel', [CategoryExportController::class, 'cancel'])->whereNumber('id')->name('admin.categories.export.cancel')->middleware('permission:export-category');
     Route::post('categories/bulk-delete', [CategoryController::class, 'bulkDelete'])->name('admin.categories.bulk-delete')->middleware('permission:delete-category');
     Route::get('categories/bulk-delete/{id}', [CategoryController::class, 'bulkDeleteStatus'])->name('admin.categories.bulk-delete.status')->middleware('permission:delete-category');
     Route::post('categories/bulk-delete/{id}/cancel', [CategoryController::class, 'cancelBulkDelete'])->name('admin.categories.bulk-delete.cancel')->middleware('permission:delete-category');
