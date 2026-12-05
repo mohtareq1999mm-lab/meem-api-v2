@@ -12,6 +12,6 @@ New module `Notifications` (Modules/Notifications) with the controller and route
 3. Admin and user groups point at the same controller and act on the caller's own notifications, as in legacy.
 
 ## Not in this ticket
-- `v1/user/notification-preferences`, `devices/*` (UserNotificationPreference, UserDeviceToken, push) are B6b.
+- Preferences and devices: see B6b (same PR).
 - `v1/user/notifications/history` reads order and shipment notification tables, so it follows B8.
 - Review, coupon and wishlist notification classes and listeners are B6c.

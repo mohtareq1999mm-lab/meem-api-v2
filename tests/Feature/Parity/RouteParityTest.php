@@ -69,7 +69,7 @@ function actualAccountsRoutes(): array
     // Module 2 (Geo, then Currency) adds its own /api/v1 routes; this gate owns the
     // 45 Accounts routes only. The Geo module's parity gate lives in its own spec
     // (docs/specs/geo-currency/tickets/G4.md), so its routes are excluded here.
-    $otherSpecModules = ['Geo', 'Currency', 'Shipping', 'Catalog', 'Product', 'Cms', 'Marketing', 'Settings'];
+    $otherSpecModules = ['Geo', 'Currency', 'Shipping', 'Catalog', 'Product', 'Cms', 'Marketing', 'Settings', 'Notifications'];
 
     $routes = [];
 
