@@ -76,6 +76,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(3)->by((string) $request->ip());
         });
 
+        // Parity: legacy RouteServiceProvider lines 108-114 register the `cart` limiter (active there,
+        // unlike the commented-out ones above). Cart mutations lock rows, so 20/min per user or IP.
+        RateLimiter::for('cart', function (Request $request) {
+            return Limit::perMinute(20)->by(optional($request->user())->id ?: $request->ip());
+        });
+
         // T7 (owner decision, option أ): legacy notifications use the `fcm` channel, which belongs to the
         // Notifications module. Until it lands the channel is a no-op so admin notifications never fail.
         Notification::extend('fcm', fn () => new NullFcmChannel);

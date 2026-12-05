@@ -3,6 +3,7 @@
 namespace Modules\Product\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Catalog\Models\AttributeValue;
 
 class AttributeProduct extends Model
@@ -16,6 +17,9 @@ class AttributeProduct extends Model
         return $this->belongsTo(ProductVariant::class);
     }
 
+    /**
+     * @return BelongsTo<AttributeValue, $this>
+     */
     public function attributeValue()
     {
         return $this->belongsTo(AttributeValue::class);

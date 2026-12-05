@@ -29,6 +29,21 @@ use Spatie\Translatable\HasTranslations;
 // manufacturer/shipping/banners/sliders/flash_sales/orders/reviews/questions/wishlists/
 // availability/WMS/persons/deposits/promotions/coupons/google-ads relations and the flash-sale
 // helpers (B1 lifted the flash_sales relation, getActiveFlashSale and its helpers, scopeFlashSaleWithinOneWeek), plus loadRelated, scopeFilter and the flash-sale/discount-window scopes.
+/**
+ * @property int $id
+ * @property array<string, string>|string $name
+ * @property string|null $sku
+ * @property string|null $slug
+ * @property string|null $product_type
+ * @property string|null $item_type
+ * @property int|bool|null $status
+ * @property bool|null $is_fast_shipping_available
+ * @property bool|null $in_stock
+ * @property float|null $price
+ * @property float|int|null $stock_quantity
+ * @property float|int|null $reserved_quantity
+ * @property float|null $available_stock
+ */
 class Product extends Model implements HasMedia
 {
     use HasTranslations, InteractsWithMedia, Searchable, SoftDeletes;
@@ -340,6 +355,9 @@ class Product extends Model implements HasMedia
             });
     }
 
+    /**
+     * @return HasMany<ProductVariant, $this>
+     */
     public function variations(): HasMany
     {
         return $this->hasMany(ProductVariant::class, 'product_id')->with('attributeProducts.attributeValue.attribute');

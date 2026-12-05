@@ -53,7 +53,6 @@ parameters:
                 - property.notFound
                 - method.notFound
                 - nullsafe.neverNull
-                - argument.unresolvableType
             paths:
                 - Modules/*/app/Http/Resources/*
         # Parity ports: the shipping repositories read legacy magic attributes
@@ -211,17 +210,9 @@ parameters:
             paths:
                 - app/Services/Import/ImportImageDownloader.php
         -
-            identifier: property.notFound
-            paths:
-                - app/Services/Import/ProductRowWriter.php
-        -
             identifier: nullCoalesce.offset
             paths:
                 - app/Support/ProductTypeSchema.php
-        -
-            identifier: property.notFound
-            paths:
-                - app/Services/Import/ProductImportService.php
         # Parity port of the legacy digital asset type registry (K6d): the union-typed
         # category helpers keep the legacy instanceof narrowing inside strtoupper().
         -
@@ -239,9 +230,7 @@ parameters:
         -
             identifier: property.notFound
             paths:
-                - Modules/Product/app/Http/Controllers/DigitalAssetController.php
                 - app/Services/Digital/DigitalAssetService.php
-                - app/Services/Digital/ItemTypePolicy.php
         -
             identifiers:
                 - greater.alwaysFalse

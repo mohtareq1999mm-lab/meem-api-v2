@@ -40,7 +40,7 @@ class ProductVariant extends Model
     /**
      * Get the attribute product pivot records associated with this variant.
      *
-     * @return HasMany
+     * @return HasMany<AttributeProduct, $this>
      */
     public function attributeProducts()
     {
