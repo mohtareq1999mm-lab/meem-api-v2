@@ -8,11 +8,13 @@ use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerContro
 use Modules\Cms\Http\Controllers\General\ContentPageController as GeneralContentPageController;
 use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
+use Modules\Cms\Http\Controllers\General\SiteReviewController as GeneralSiteReviewController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
 use Modules\Cms\Http\Controllers\General\StaticPageController as GeneralStaticPageController;
 use Modules\Cms\Http\Controllers\HeroController;
 use Modules\Cms\Http\Controllers\SectionController;
 use Modules\Cms\Http\Controllers\SectionTypeController;
+use Modules\Cms\Http\Controllers\SiteReviewController;
 use Modules\Cms\Http\Controllers\SliderController;
 use Modules\Cms\Http\Controllers\StaticPageController;
 
@@ -59,6 +61,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::match(['post', 'put', 'patch'], 'section-types/{type}/settings', [SectionTypeController::class, 'updateSettings']);
     Route::get('section-types/{type}/settings', [SectionTypeController::class, 'settings']);
 
+    // ==================================== site reviews (M8) ========================/
+    // Legacy Rest/Routes.php lines 245-248.
+    Route::get('site-reviews', [SiteReviewController::class, 'index'])->middleware('permission:view-site-reviews');
+    Route::get('site-reviews/{id}', [SiteReviewController::class, 'show'])->whereNumber('id')->middleware('permission:view-site-reviews');
+    Route::patch('site-reviews/{id}/approve', [SiteReviewController::class, 'approve'])->whereNumber('id')->middleware('permission:approve-site-reviews');
+    Route::patch('site-reviews/{id}/reject', [SiteReviewController::class, 'reject'])->whereNumber('id')->middleware('permission:reject-site-reviews');
+
     // ==================================== static pages (M7) ========================/
     // Legacy Rest/Routes.php lines 376-384. Pages bind by slug; reorder precedes {static_section}.
     Route::get('static-pages', [StaticPageController::class, 'index']);
@@ -85,9 +94,19 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     // M5: legacy routes/api.php lines 92-95.
     Route::get('content-pages', [GeneralContentPageController::class, 'index']);
     Route::get('content-pages/{slug}', [GeneralContentPageController::class, 'show']);
+    // M8: legacy routes/api.php line 129 (public list).
+    Route::get('site-reviews', [GeneralSiteReviewController::class, 'index']);
     // M7: legacy routes/api.php lines 96-100.
     Route::get('static-pages', [GeneralStaticPageController::class, 'index']);
     Route::get('static-pages/{slug}', [GeneralStaticPageController::class, 'show']);
     // M4: legacy routes/api.php line 113.
     Route::get('faqs', [GeneralFaqController::class, 'index']);
+});
+
+/*
+ * M8 authenticated review submission: legacy routes/api.php line 331, inside the
+ * `v1/general` authenticated group (`api` + `auth:sanctum` + `throttle:authenticated`).
+ */
+Route::prefix('v1/general')->middleware(['api', 'auth:sanctum', 'throttle:authenticated'])->group(function () {
+    Route::post('site-reviews', [GeneralSiteReviewController::class, 'store']);
 });
