@@ -7,6 +7,7 @@ use Modules\Product\Http\Controllers\General\ProductController as GeneralProduct
 use Modules\Product\Http\Controllers\ProductController;
 use Modules\Product\Http\Controllers\ProductExportController;
 use Modules\Product\Http\Controllers\ProductImportController;
+use Modules\Product\Http\Controllers\ProductTypeController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 260-261 and 275 (bulk-delete is POST) (admin products),
@@ -61,6 +62,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::patch('digital-entitlements/{uuid}/limit', [DigitalEntitlementController::class, 'setLimit'])->whereUuid('uuid')->name('admin.digital-entitlements.limit')->middleware('permission:manage-digital-access');
     Route::post('digital-entitlements/{uuid}/revoke', [DigitalEntitlementController::class, 'revoke'])->whereUuid('uuid')->name('admin.digital-entitlements.revoke')->middleware('permission:manage-digital-access');
     Route::post('digital-entitlements/{uuid}/restore', [DigitalEntitlementController::class, 'restore'])->whereUuid('uuid')->name('admin.digital-entitlements.restore')->middleware('permission:manage-digital-access');
+
+    // K9 product-type: legacy Rest/Routes.php lines 395-414, no extra permission gate.
+    Route::get('product-type', ProductTypeController::class);
 });
 
 /*
