@@ -56,11 +56,13 @@ class Hero extends Model implements HasMedia
 
     public function registerMediaConversions(?Media $media = null): void
     {
+        // S5: call order differs from legacy (nonQueued/performOnCollections first, then width/height).
+        // Same conversion; PHPStan sees width() as returning the image driver, which has no nonQueued().
         $this->addMediaConversion('thumb')
-            ->width(368)
-            ->height(232)
             ->nonQueued()
-            ->performOnCollections(self::COLLECTION_IMAGE);
+            ->performOnCollections(self::COLLECTION_IMAGE)
+            ->width(368)
+            ->height(232);
     }
 
     public function scopeActive(Builder $query): Builder

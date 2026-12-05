@@ -31,6 +31,7 @@ Storefront (`api` + `throttle:public-api`, prefix `v1/general`), legacy `routes/
 1. **S1: `HasFactory` dropped from `Hero`.** Neither legacy nor v2 has a Hero factory.
 2. **S2: `MediaCleanupObserver` not registered for Hero.** v2 has no such observer. It is redundant here: `heroes` has no soft deletes, so Spatie's own `InteractsWithMedia` deletes media on model delete, and `deleteHero` also clears both collections explicitly as legacy does.
 3. **S3: section-type registration.** The legacy migration registers a `hero` row in `section_types` and `section_type_settings` when those tables exist. On a fresh v2 database they are created later (M6), so the guard skips it. M6 must register the `hero` section type and its `front`/`back` settings; tracked in issue #100.
+5. **S5: conversion call order.** `nonQueued()` and `performOnCollections()` are called before `width()`/`height()` so PHPStan resolves the types; the conversion is identical.
 4. **S4: `fresh()` null guard.** `$hero->fresh(['media']) ?? $hero` keeps static analysis happy; unreachable difference.
 
 ## Pinned legacy quirks
