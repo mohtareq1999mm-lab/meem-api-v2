@@ -91,8 +91,7 @@ class WarehouseService
      * defaults to active. is_default=true promotes via the same locked
      * move as setDefault() — never two defaults.
      *
-     * @throws RuntimeException when code is blank/duplicate or a default
-     *                           is requested for an inactive warehouse.
+     * @throws RuntimeException when code is blank/duplicate or default is inactive.
      */
     public function create(array $data): Warehouse
     {
