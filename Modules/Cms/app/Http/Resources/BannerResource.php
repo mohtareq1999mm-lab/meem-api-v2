@@ -3,6 +3,7 @@
 namespace Modules\Cms\Http\Resources;
 
 use App\Http\Resources\Resource;
+use Illuminate\Http\Request;
 use Modules\Product\Http\Resources\ProductResource;
 
 // Parity port of Marvel\Http\Resources\BannerResource
@@ -12,7 +13,7 @@ class BannerResource extends Resource
     /**
      * Transform the resource into an array.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      */
     public function toArray($request): array
     {
