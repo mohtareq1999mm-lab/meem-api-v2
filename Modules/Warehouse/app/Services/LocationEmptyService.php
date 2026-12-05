@@ -2,6 +2,7 @@
 
 namespace Modules\Warehouse\Services;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
@@ -27,6 +28,7 @@ class LocationEmptyService
     /**
      * @return array{location_id:int,warehouse_id:int,removed:int,removed_ids:array<int>,remaining:int}
      *
+     * @throws QueryException on a database failure.
      * @throws InvalidArgumentException with a translated wms.location.* message when unsafe.
      */
     public function empty(Location $location): array

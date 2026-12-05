@@ -268,13 +268,13 @@ class LocationController extends WmsAdminController
                 $location->productLocations()->delete();
                 $location->delete();
             });
-        } catch (RuntimeException $e) {
-            return $this->apiResponse($e->getMessage(), 422, false);
         } catch (QueryException $e) {
             if (($e->errorInfo[1] ?? null) === 1451) {
                 return $this->apiResponse(__('wms.location.delete_history'), 422, false);
             }
             throw $e;
+        } catch (RuntimeException $e) {
+            return $this->apiResponse($e->getMessage(), 422, false);
         }
 
         return $this->apiResponse(__('message.MESSAGE.WMS_LOCATION_DELETED'), 200, true);

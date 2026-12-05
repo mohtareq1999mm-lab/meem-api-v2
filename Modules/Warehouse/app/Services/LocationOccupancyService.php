@@ -112,15 +112,15 @@ class LocationOccupancyService
      */
     private function formatOccupiedLocation(Location $location, Collection $placements, float $totalQuantity): array
     {
-        $products = $placements->map(function (ProductLocation $p) {
+        $products = $placements->map(function (ProductLocation $p): array {
             $product = $p->product;
             $variant = $p->variant;
 
             $variantData = null;
             if ($variant !== null) {
                 $attributes = [];
-                foreach ($variant->attributeProducts as $ap) {
-                    $av = $ap->attributeValue;
+                foreach ($variant->getRelation('attributeProducts') as $ap) {
+                    $av = $ap->getRelation('attributeValue');
                     if ($av === null) {
                         continue;
                     }
@@ -156,11 +156,11 @@ class LocationOccupancyService
                 }
 
                 $variantData = [
-                    'id' => $variant->id,
-                    'sku' => $variant->sku,
-                    'price' => $variant->price !== null ? (float) $variant->price : null,
-                    'sale_price' => $variant->sale_price !== null ? (float) $variant->sale_price : null,
-                    'stock_quantity' => $variant->stock_quantity !== null ? (int) $variant->stock_quantity : (int) $variant->quantity,
+                    'id' => $variant->getKey(),
+                    'sku' => $variant->getAttribute('sku'),
+                    'price' => $variant->getAttribute('price') !== null ? (float) $variant->getAttribute('price') : null,
+                    'sale_price' => $variant->getAttribute('sale_price') !== null ? (float) $variant->getAttribute('sale_price') : null,
+                    'stock_quantity' => $variant->getAttribute('stock_quantity') !== null ? (int) $variant->getAttribute('stock_quantity') : (int) $variant->getAttribute('quantity'),
                     'attributes' => $attributes,
                 ];
             }
@@ -168,9 +168,9 @@ class LocationOccupancyService
             return [
                 'placement_id' => $p->id,
                 'product_id' => $p->product_id,
-                'product_name' => $product?->name,
-                'product_slug' => $product?->slug,
-                'product_sku' => $product?->sku,
+                'product_name' => $product?->getAttribute('name'),
+                'product_slug' => $product?->getAttribute('slug'),
+                'product_sku' => $product?->getAttribute('sku'),
                 'quantity' => (float) $p->quantity,
                 'allocated_hint' => (float) $p->allocated_hint,
                 'available_quantity' => $p->availableQuantity(),
