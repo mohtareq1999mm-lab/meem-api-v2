@@ -7,9 +7,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Modules\Product\Models\Tag;
 use Modules\Users\Models\User;
 use Spatie\Permission\Models\Permission;
-use Modules\Product\Models\Tag;
 
 uses(RefreshDatabase::class);
 
