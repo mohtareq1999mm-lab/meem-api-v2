@@ -11,7 +11,7 @@ use Modules\Product\Http\Resources\ProductResource;
 class FlashSaleResource extends Resource
 {
     /**
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function toArray(Request $request): array
     {

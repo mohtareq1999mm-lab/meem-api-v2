@@ -129,7 +129,7 @@ class FlashSaleRepository
     {
         foreach ($productIds as $productId) {
             $product = Product::query()->findOrFail($productId);
-            $product->has_flash_sale = true;
+            $product->setAttribute('has_flash_sale', true);
             $product->save();
         }
     }
@@ -144,7 +144,7 @@ class FlashSaleRepository
 
         foreach ($finalList as $productId) {
             $product = Product::query()->findOrFail($productId);
-            $product->has_flash_sale = false;
+            $product->setAttribute('has_flash_sale', false);
             $product->save();
         }
     }
@@ -178,7 +178,7 @@ class FlashSaleRepository
                 continue;
             }
 
-            $basePrice = $product->getDiscountedPrice() ?? $product->price;
+            $basePrice = $product->getDiscountedPrice() ?? $product->getAttribute('price');
             $product->price_after_flash_sale = $flashSale->calcPrice($basePrice);
             $product->save();
         }

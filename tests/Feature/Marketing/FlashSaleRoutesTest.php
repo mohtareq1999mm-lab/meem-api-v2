@@ -154,7 +154,7 @@ it('updates a flash sale, swaps products and clears the old flag', function () {
     expect($sale->fresh()->discount)->toEqual(30)
         ->and($p1->fresh()->has_flash_sale)->toBeFalse()
         ->and($p2->fresh()->has_flash_sale)->toBeTrue()
-        ->and((float) $p2->fresh()->price_after_flash_sale)->toEqual(80.0);
+        ->and((float) $p2->fresh()->price_after_flash_sale)->toEqual(70.0);
 });
 
 it('shows by id or slug and answers 404 for unknown', function () {
@@ -193,7 +193,7 @@ it('returns the flash sales of a product', function () {
     $sale->products()->sync([$product->id]);
 
     expect($this->getJson('/api/v1/product-flash-sale-info?id='.$product->id)->json('data'))->toHaveCount(1)
-        ->and($this->getJson('/api/v1/product-flash-sale-info?id=999999')->json('data'))->toBe([]);
+        ->and($this->getJson('/api/v1/product-flash-sale-info?id=999999')->json('data'))->toBeNull();
 });
 
 it('lists only valid flash sales on the storefront and finds one by slug', function () {

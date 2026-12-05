@@ -19,7 +19,7 @@ class ProductPricingService
     /**
      * Calculate full pricing for a product including discount and flash sale adjustments.
      *
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      */
     public function calculateProductPricing(Product $product, $flashSale = null): array
     {
@@ -48,7 +48,7 @@ class ProductPricingService
     /**
      * Calculate product pricing from raw array data (used during create/update before model persistence).
      *
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      */
     public function calculateProductPricingFromData(array $data, $flashSale = null): array
     {
@@ -76,7 +76,7 @@ class ProductPricingService
     /**
      * Calculate the sale price for a product variant considering parent product discount and flash sale.
      *
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      */
     public function calculateVariantSalePrice(Product $product, ProductVariant|array $variation, $flashSale = null): ?float
     {
@@ -103,7 +103,7 @@ class ProductPricingService
     /**
      * Calculate variant pricing from raw array data for both the variant and its parent product.
      *
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      */
     public function calculateVariantPricingFromData(array $variant, array $productData, $flashSale = null): array
     {
@@ -146,7 +146,7 @@ class ProductPricingService
     /**
      * Calculate the current price for a product variant considering active discounts and flash sales.
      *
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      */
     public function calculateVariantCurrentPrice(Product $product, ProductVariant|array $variation, $flashSale = null): ?float
     {
@@ -220,7 +220,7 @@ class ProductPricingService
     /**
      * Calculate the flash sale discounted price for a given base price.
      *
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      * @param  mixed  $basePrice
      */
     public function calculateFlashSalePrice(?FlashSale $flashSale, $basePrice): ?float
@@ -302,7 +302,7 @@ class ProductPricingService
      * @param  mixed  $hasDiscount
      * @param  mixed  $discountType
      * @param  mixed  $discountAmount
-     * @param  mixed  $flashSale
+     * @param  FlashSale|null  $flashSale
      */
     private function calculateVariantPricingFromBase(
         float $basePrice,

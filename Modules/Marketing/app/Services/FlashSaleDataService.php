@@ -152,7 +152,7 @@ class FlashSaleDataService
     private function endingProductsQuery(): Builder
     {
         return Product::query()->active()
-            ->with(['categories' => fn ($q) => $q->active(), 'variations', 'brands' => fn ($q) => $q->active(), 'media', 'flash_sales' => fn ($q) => $q->valid()])
+            ->with($this->endingRelations())
             ->select([
                 'id', 'name', 'slug', 'price', 'quantity',
                 'product_type', 'stock_quantity', 'in_stock', 'is_fast_shipping_available',
@@ -161,6 +161,20 @@ class FlashSaleDataService
             ])
             ->whereNull('deleted_at')
             ->where('has_flash_sale', true);
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function endingRelations(): array
+    {
+        return [
+            'categories' => fn ($q) => $q->active(),
+            'variations',
+            'brands' => fn ($q) => $q->active(),
+            'media',
+            'flash_sales' => fn ($q) => $q->valid(),
+        ];
     }
 
     /**
