@@ -1,0 +1,11 @@
+{
+    "name": "Marketing",
+    "alias": "marketing",
+    "description": "Marketing parity port module (promotions, later coupons and flash sales)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Marketing\\Providers\\MarketingServiceProvider"
+    ],
+    "files": []
+}

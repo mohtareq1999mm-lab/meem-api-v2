@@ -8,5 +8,6 @@
     "Shipping": true,
     "Catalog": true,
     "Product": true,
-    "Cms": true
+    "Cms": true,
+    "Marketing": true
 }
