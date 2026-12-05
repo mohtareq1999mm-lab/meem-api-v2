@@ -2,8 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
+use Modules\Cms\Http\Controllers\ContentPageController;
 use Modules\Cms\Http\Controllers\FaqsController;
 use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
+use Modules\Cms\Http\Controllers\General\ContentPageController as GeneralContentPageController;
 use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
@@ -43,6 +45,10 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
 
     // ==================================== sections + section-types (M6) ========================/
     // Legacy Rest/Routes.php lines 368-374. Custom routes precede the apiResource.
+    // M5 content-pages: legacy Rest/Routes.php lines 365-367.
+    Route::post('content-pages/{content_page}/attach-sections', [ContentPageController::class, 'attachSections']);
+    Route::patch('content-pages/{content_page}/toggle-active', [ContentPageController::class, 'toggleActive']);
+    Route::apiResource('content-pages', ContentPageController::class);
     Route::put('sections/reorder', [SectionController::class, 'reorder']);
     Route::get('sections/types', [SectionController::class, 'getTypeSection']);
     Route::patch('sections/{section}/toggle-active', [SectionController::class, 'toggleStatus']);
@@ -64,6 +70,9 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     Route::get('sliders/{slug}', [GeneralSliderController::class, 'getSliderBySlug']);
     // M3: legacy routes/api.php line 82.
     Route::get('hero', [GeneralHeroController::class, 'index']);
+    // M5: legacy routes/api.php lines 92-95.
+    Route::get('content-pages', [GeneralContentPageController::class, 'index']);
+    Route::get('content-pages/{slug}', [GeneralContentPageController::class, 'show']);
     // M4: legacy routes/api.php line 113.
     Route::get('faqs', [GeneralFaqController::class, 'index']);
 });
