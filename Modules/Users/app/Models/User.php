@@ -17,9 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 // DISABLED: Notifiable trait causes SMTP connection attempts
 // use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use Modules\Order\Models\Cart;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
@@ -163,6 +164,17 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function address(): HasMany
     {
         return $this->hasMany(Address::class, 'customer_id');
+    }
+
+    /**
+     * Parity port of the legacy User::cart() relation (legacy User model lines 160-163).
+     * The cart kernel lives in the Order module (B8a).
+     *
+     * @return HasOne<Cart, $this>
+     */
+    public function cart(): HasOne
+    {
+        return $this->hasOne(Cart::class);
     }
 
     /**

@@ -12,5 +12,6 @@
     "Marketing": true,
     "Settings": true,
     "Notifications": true,
-    "Warehouse": true
+    "Warehouse": true,
+    "Order": true
 }

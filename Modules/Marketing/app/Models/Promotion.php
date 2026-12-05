@@ -33,6 +33,7 @@ use Spatie\Translatable\HasTranslations;
  * @property Carbon|null $start_at
  * @property Carbon|null $end_at
  * @property bool $status
+ * @property array<string, string>|string|null $name
  */
 // Parity port of Marvel\Database\Models\Promotion
 // (legacy packages/marvel/src/Database/Models/Promotion.php, all lines).
