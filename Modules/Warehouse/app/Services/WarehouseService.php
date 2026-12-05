@@ -229,7 +229,6 @@ class WarehouseService
     /**
      * Assign or sync users to a warehouse in bulk.
      *
-     * @param  int[]  $userIds
      * @return array{warehouse_id: int, user_ids: array<int>, count: int, mode: string}
      */
     public function assignUsers(Warehouse $warehouse, array $userIds, string $mode = 'attach'): array
