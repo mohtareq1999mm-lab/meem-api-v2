@@ -8,11 +8,14 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use Modules\Order\Exceptions\FlowInputValidationException;
 use Modules\Order\Models\FlowInput;
 use Modules\Order\Models\Order;
 use Modules\Order\Models\OrderFlow;
+use Modules\Order\Models\OrderFlowValue;
 use Modules\Order\Models\OrderStatus;
 use RuntimeException;
+use Throwable;
 
 /**
  * Order flow authority — parity port of legacy app/Services/OrderFlow/OrderFlowService.php.
@@ -38,6 +41,19 @@ class OrderFlowService
     /** Supported business shipping types. Controlled discriminator:
      * exactly local|international. Availability additionally needs an
      * ACTIVE flow; unknown types fail closed at resolution. */
+    /**
+     * Input key -> orders column for BUSINESS copies.
+     *
+     * Only keys listed here write to the orders row; every validated value (listed or not) is
+     * snapshotted to order_flow_values for audit. governorate/address/pickup/warehouse intentionally
+     * absent: they reuse their existing checkout columns, never flow_values.
+     */
+    public const FLOW_VALUE_ORDER_COLUMNS = [
+        'from_country' => 'origin_country_id',
+        'to_country' => 'destination_country_id',
+        'customs_reference' => 'customs_reference',
+    ];
+
     public const SUPPORTED_SHIPPING_TYPES = [
         self::SHIPPING_LOCAL,
         self::SHIPPING_INTERNATIONAL,
@@ -177,7 +193,7 @@ class OrderFlowService
             return Schema::hasTable('order_statuses')
                 && Schema::hasTable('order_flows')
                 && Schema::hasTable('order_flow_statuses');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return false;
         }
     }
@@ -189,7 +205,7 @@ class OrderFlowService
                 && Schema::hasColumn('orders', 'shipping_type')
                 && Schema::hasColumn('orders', 'flow_id')
                 && Schema::hasColumn('orders', 'current_status_id');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return false;
         }
     }
@@ -426,7 +442,7 @@ class OrderFlowService
             if (method_exists($user, 'hasPermissionTo')) {
                 return (bool) $user->hasPermissionTo(self::targetStatusPermission($code));
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
         }
 
@@ -518,5 +534,93 @@ class OrderFlowService
             'delivered' => ['delivered'],
             'cancelled' => ['cancelled'],
         ][(string) $from] ?? [];
+    }
+
+    /**
+     * @return Collection<int, FlowInput>
+     */
+    public function activeInputs(OrderFlow $flow): Collection
+    {
+        return $flow->inputs()->active()->ordered()->get();
+    }
+
+    /**
+     * Inputs demanded in a context ('checkout' or 'transition:<code>').
+     *
+     * @return Collection<int, FlowInput>
+     */
+    public function requiredInputsFor(OrderFlow $flow, string $context): Collection
+    {
+        return $this->activeInputs($flow)->filter(
+            fn (FlowInput $input): bool => $input->isRequiredInContext($context)
+        )->values();
+    }
+
+    /**
+     * Validate submitted flow_values for a context. Thin delegation so callers depend on the flow
+     * authority, not the validator directly.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed> validated (normalized) values
+     *
+     * @throws FlowInputValidationException
+     */
+    public function validateFlowValues(OrderFlow $flow, array $values, string $context): array
+    {
+        return app(FlowInputValidator::class)->validate($flow, $values, $context);
+    }
+
+    /**
+     * Persist validated flow values: business copies to their owning columns + immutable audit rows.
+     * Call inside the caller's transaction; no commit here.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    public function persistValidatedValues(Order $order, array $validated, string $context): void
+    {
+        if (empty($validated)) {
+            return;
+        }
+
+        $orderColumns = [];
+
+        foreach (self::FLOW_VALUE_ORDER_COLUMNS as $key => $column) {
+            if (array_key_exists($key, $validated) && $validated[$key] !== null && $validated[$key] !== '') {
+                $orderColumns[$column] = $validated[$key];
+            }
+        }
+
+        if (! empty($orderColumns) && self::orderFlowColumnsAvailable()) {
+            $order->forceFill($orderColumns)->save();
+        }
+
+        if (! self::tablesAvailable()) {
+            return;
+        }
+
+        try {
+            $flowValuesTable = Schema::hasTable('order_flow_values');
+        } catch (Throwable) {
+            return;
+        }
+
+        if (! $flowValuesTable) {
+            return;
+        }
+
+        foreach ($validated as $key => $value) {
+            OrderFlowValue::query()->updateOrCreate(
+                [
+                    'order_id' => $order->getKey(),
+                    'input_key' => $key,
+                    'context' => $context,
+                ],
+                [
+                    'flow_id' => $order->flow_id,
+                    'value' => ['value' => $value],
+                    'validated_at' => now(),
+                ],
+            );
+        }
     }
 }
