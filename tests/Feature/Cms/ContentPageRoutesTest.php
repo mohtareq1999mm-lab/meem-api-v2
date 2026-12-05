@@ -135,8 +135,8 @@ it('serves only active pages and active sections on the storefront', function ()
 
 it('flushes the storefront cache when a page changes', function () {
     $page = cpMake();
-    $this->getJson('/api/v1/general/content-pages/home')->assertOk()->assertJsonPath('data.title', 'Home');
+    $this->getJson('/api/v1/general/content-pages/home')->assertOk()->assertJsonPath('data.title', 'عHome');
 
-    $page->update(['title' => ['en' => 'Home2', 'ar' => 'ع']]);
-    $this->getJson('/api/v1/general/content-pages/home')->assertJsonPath('data.title', 'Home2');
+    $page->update(['title' => ['en' => 'Home2', 'ar' => 'عHome2']]);
+    $this->getJson('/api/v1/general/content-pages/home')->assertJsonPath('data.title', 'عHome2');
 });
