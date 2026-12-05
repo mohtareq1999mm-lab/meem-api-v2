@@ -45,6 +45,16 @@ parameters:
                 - method.notFound
             paths:
                 - app/Http/Resources/*
+        # Module resources: same magic-attribute reads, plus the legacy defensive nullsafe chains
+        # (attribute relations can be orphaned in legacy data) and the untyped legacy map closure
+        # over the untyped variations relation (B9b inventory parity port).
+        -
+            identifiers:
+                - property.notFound
+                - method.notFound
+                - nullsafe.neverNull
+                - argument.unresolvableType
+            paths:
                 - Modules/*/app/Http/Resources/*
         # Parity ports: the shipping repositories read legacy magic attributes
         # (ShippingPrice::$governorate_id, Settings::$options, Governorate::$is_fast_shipping_enabled)

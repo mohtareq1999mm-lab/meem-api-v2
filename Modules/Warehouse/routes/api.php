@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Warehouse\Http\Controllers\BarcodeScanController;
+use Modules\Warehouse\Http\Controllers\InventoryController;
 use Modules\Warehouse\Http\Controllers\LocationController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
 use Modules\Warehouse\Http\Controllers\WarehouseWorkflowController;
@@ -59,4 +60,24 @@ Route::prefix('v1/admin/warehouse-workflow')->middleware(['api', 'auth:sanctum',
     Route::post('/publish', [WarehouseWorkflowController::class, 'publish'])->middleware('permission:'.Permission::WAREHOUSE_WORKFLOW_PUBLISH)->name('api.admin.warehouse-workflow.publish');
     Route::get('/status', [WarehouseWorkflowSwitchController::class, 'status'])->middleware('permission:'.Permission::VIEW_SETTINGS)->name('api.admin.warehouse-workflow.status');
     Route::put('/status', [WarehouseWorkflowSwitchController::class, 'update'])->middleware('permission:'.Permission::UPDATE_SETTINGS)->name('api.admin.warehouse-workflow.status.update');
+});
+
+/*
+ * B9b inventory: legacy packages/marvel/src/Rest/Routes.php lines 726-742 (verbatim URLs, gates and names).
+ * Stock receipt under admin/locations, transfers under admin, placements under admin/products,
+ * overview + operations ledger under admin/inventory.
+ */
+Route::prefix('v1/admin/locations')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::post('{location}/stock-receipts', [InventoryController::class, 'receive'])->whereNumber('location')->middleware('permission:'.Permission::INVENTORY_RECEIVE)->name('api.admin.locations.stock-receipts');
+});
+Route::prefix('v1/admin')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::post('stock-transfers', [InventoryController::class, 'transfer'])->middleware('permission:'.Permission::INVENTORY_TRANSFER)->name('api.admin.stock-transfers');
+});
+Route::prefix('v1/admin/products')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('{product}/placements', [InventoryController::class, 'productPlacements'])->whereNumber('product')->middleware('permission:'.Permission::INVENTORY_PRODUCT_PLACEMENTS)->name('api.admin.products.placements');
+});
+Route::prefix('v1/admin/inventory')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('overview', [InventoryController::class, 'overview'])->middleware('permission:'.Permission::INVENTORY_OVERVIEW)->name('api.admin.inventory.overview');
+    Route::get('operations', [InventoryController::class, 'operations'])->middleware('permission:'.Permission::INVENTORY_OPERATIONS_INDEX)->name('api.admin.inventory.operations.index');
+    Route::get('operations/{key}', [InventoryController::class, 'operationStatus'])->middleware('permission:'.Permission::INVENTORY_OPERATIONS_SHOW)->name('api.admin.inventory.operations.show');
 });
