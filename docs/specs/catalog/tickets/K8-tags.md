@@ -30,7 +30,8 @@ Storefront (`api` + `throttle:public-api`, `v1/general`), `routes/api.php` lines
 
 - `image` and `icon` both return the first media URL of the one `tags` collection.
 - The `tags` table has no `icon` or `image` column (legacy migration). Update with an `image` or `icon` key puts that key into `$tag->update()` and the legacy code fails at the database; store only persists name and slug and attaches media. v2 keeps the same table and the same code path. Flagged for the final report as a legacy defect left as is.
-- Admin `show` returns the raw name map (`routeIs('tags.show')`), every other route the localized name.
+- Admin `show` reads `$this->name` (the `routeIs('tags.show')` branch), which HasTranslations resolves to a string, so unlike brands it does not return the raw map.
+- The storefront list serializes as a flat `data` list (a resource collection passed to `apiResponse`), as brands do.
 - Admin index `limit` is unclamped (default 15). Storefront `limit` is clamped 1..100, `order` must be `asc` or `desc` (422 otherwise), default `desc` by id.
 - Storefront show answers 404 through `apiResponse(NOT_FOUND)`.
 
