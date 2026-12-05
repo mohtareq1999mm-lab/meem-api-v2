@@ -121,7 +121,7 @@ class WarehouseService
                 'metadata' => $data['metadata'] ?? null,
             ]);
 
-            if (! empty($data['is_default'])) {
+            if ($data['is_default'] ?? false) {
                 $this->assertActive($warehouse);
                 $this->moveDefaultLocked($warehouse);
             }
