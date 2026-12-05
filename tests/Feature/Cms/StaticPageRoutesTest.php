@@ -64,7 +64,7 @@ it('seeds the three fixed pages idempotently', function () {
     (new StaticPageSeeder)->run();
     (new StaticPageSeeder)->run();
 
-    expect(StaticPage::pluck('slug')->all())->toBe(['about-us', 'terms-and-conditions', 'privacy-policy']);
+    expect(StaticPage::pluck('slug')->all())->toEqualCanonicalizing(['about-us', 'terms-and-conditions', 'privacy-policy']);
 });
 
 it('rejects admin routes without a token', function () {

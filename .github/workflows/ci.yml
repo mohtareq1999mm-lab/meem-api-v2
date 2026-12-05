@@ -35,7 +35,7 @@ jobs:
           extensions: mbstring, intl, pdo_mysql, sodium, bcmath
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: ./vendor/bin/pint --test -v
+      - run: ./vendor/bin/pint --test
       - run: ./vendor/bin/phpstan analyse --memory-limit=1G
 
   tests:
