@@ -102,8 +102,10 @@ it('gates shipments on the pinned version', function () {
 
     expect($service->currentOrDefaults()['legacy'])->toBeFalse();
     expect($service->resolvePinnedVersionId())->toBe($off->id);
-    // The fulfillments table is not ported yet, so no pin can be read and the legacy default applies.
-    expect($service->isShippingEnabledForFulfillment((object) ['id' => 1, 'warehouse_workflow_version_id' => $off->id]))->toBeTrue();
+    // The fulfillments table is not ported yet: an unpinned fulfillment keeps the legacy default (shipping on).
+    expect($service->isShippingEnabledForFulfillment((object) ['id' => 1]))->toBeTrue();
+    // A pin that cannot be resolved fails closed, as in legacy.
+    expect(fn () => $service->assertShipmentAllowedFor((object) ['id' => 1, 'warehouse_workflow_version_id' => $off->id]))->toThrow(RuntimeException::class);
 });
 
 it('reads and writes the runtime switch', function () {
