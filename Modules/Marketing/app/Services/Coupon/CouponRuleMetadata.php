@@ -174,7 +174,6 @@ final class CouponRuleMetadata
     }
 
     /**
-     * @param  mixed  $valueExample
      * @param  list<mixed>|null  $allowedValues
      * @return array<string, mixed>
      */
