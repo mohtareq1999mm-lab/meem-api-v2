@@ -5,7 +5,7 @@ Closes #104. Modules: `Modules/Cms` (routes, controller), `Modules/Catalog` (res
 ## Routes ported (2)
 
 - `GET v1/general/nav-data` (`api` + `throttle:public-api`), legacy `routes/api.php` line 67, `HomeController::navData`.
-- `GET v1/enum-types`, legacy `Rest/Routes.php` lines 626-638. A closure route with no throttle and no `lang`, exactly as legacy.
+- `GET v1/enum-types`, legacy `Rest/Routes.php` lines 626-638. Same payload and middleware (none), served by an invokable controller.
 
 ## Port log
 
@@ -21,7 +21,8 @@ Closes #104. Modules: `Modules/Cms` (routes, controller), `Modules/Catalog` (res
 
 1. **`getHomeData` and its helpers are not ported.** `HomeController::index` and every `HomeService` method outside the nav-bar path have no live route in legacy `routes/api.php` or `Rest/Routes.php`. They would pull flash sales, coupons and weekly products that belong to Marketing. If a route appears later it is a new ticket.
 2. **Cache invalidation hooks on the models, not observers.** v2 has no Category or Product observers yet. The nav-bar cache clear that legacy runs from those observers is attached as `saved`, `deleted`, `restored` and `forceDeleted` model events. The audit and tag-flush parts of those observers are not part of this ticket.
-3. The four new enums stay constant classes (ADR 0045, no BenSampo).
+3. `enum-types` is an invokable `EnumTypeController` instead of a closure, so the route-parity gate can attribute it to a module. Response is identical.
+4. The four new enums stay constant classes (ADR 0045, no BenSampo).
 
 ## Pinned legacy quirks
 

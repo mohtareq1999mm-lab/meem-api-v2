@@ -1,15 +1,10 @@
 <?php
 
-use App\Enums\CouponType;
-use App\Enums\DiscountType;
-use App\Enums\FlashSaleType;
-use App\Enums\ProductType;
-use App\Enums\PromotionMountType;
-use App\Enums\PromotionType;
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
 use Modules\Cms\Http\Controllers\ContactController;
 use Modules\Cms\Http\Controllers\ContentPageController;
+use Modules\Cms\Http\Controllers\EnumTypeController;
 use Modules\Cms\Http\Controllers\FaqsController;
 use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
 use Modules\Cms\Http\Controllers\General\ContentPageController as GeneralContentPageController;
@@ -141,17 +136,5 @@ Route::prefix('v1')->middleware(['throttle:sensitive', 'lang'])->group(function 
  * M10 enum-types: legacy Rest/Routes.php lines 626-638. Public closure route, no throttle, no lang.
  */
 Route::prefix('v1')->group(function () {
-    Route::get('enum-types', function () {
-        return response()->json(
-            [
-                'discount-type' => DiscountType::getValues(),
-                'coupon-type' => CouponType::getValues(),
-                'product-type' => ProductType::getValues(),
-                'promotion-type' => PromotionType::getValues(),
-                'promotion-mount-type' => PromotionMountType::getValues(),
-                'flash-sale-type' => FlashSaleType::getValues(),
-            ],
-            200
-        );
-    });
+    Route::get('enum-types', EnumTypeController::class);
 });
