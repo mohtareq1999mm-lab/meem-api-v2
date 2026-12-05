@@ -10,7 +10,7 @@ use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerContro
 use Modules\Cms\Http\Controllers\General\ContentPageController as GeneralContentPageController;
 use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
-use Modules\Cms\Http\Controllers\General\HomeController as GeneralHomeController;
+use Modules\Cms\Http\Controllers\General\NavDataController as GeneralNavDataController;
 use Modules\Cms\Http\Controllers\General\SiteReviewController as GeneralSiteReviewController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
 use Modules\Cms\Http\Controllers\General\StaticPageController as GeneralStaticPageController;
@@ -110,7 +110,7 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     Route::get('static-pages', [GeneralStaticPageController::class, 'index']);
     Route::get('static-pages/{slug}', [GeneralStaticPageController::class, 'show']);
     // M10: legacy routes/api.php line 67.
-    Route::get('nav-data', [GeneralHomeController::class, 'navData']);
+    Route::get('nav-data', [GeneralNavDataController::class, 'navData']);
     // M4: legacy routes/api.php line 113.
     Route::get('faqs', [GeneralFaqController::class, 'index']);
 });

@@ -36,3 +36,9 @@ The owner's answer to the question of what to do with HomeService is to delete i
   to clear. When a home surface is built it must subscribe to currency changes itself.
 - `App\Enums\Channel` is removed with it; it existed in v2 only to serve `clearCache()`.
 - The C1 deviation S2 is superseded by this ADR.
+
+## Addendum (M10, 2026-12-05)
+
+`GET v1/general/nav-data` is a live legacy route, so v2 serves it. Its logic lives in `App\Services\General\NavDataService`
+(nav-bar cache key plus the category tree). No class or name `HomeService` is reintroduced and no home aggregate
+payload is built. The first M10 merge briefly shipped this code under the old class name; the follow-up PR renamed it.
