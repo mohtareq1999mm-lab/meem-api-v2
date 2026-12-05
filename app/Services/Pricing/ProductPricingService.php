@@ -219,9 +219,6 @@ class ProductPricingService
 
     /**
      * Calculate the flash sale discounted price for a given base price.
-     *
-     * @param  FlashSale|null  $flashSale
-     * @param  mixed  $basePrice
      */
     public function calculateFlashSalePrice(?FlashSale $flashSale, $basePrice): ?float
     {
