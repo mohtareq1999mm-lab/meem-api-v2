@@ -1,0 +1,329 @@
+<?php
+
+namespace Modules\Catalog\Http\Controllers;
+
+use App\Enums\FileOperationType;
+use App\Enums\Permission;
+use App\Enums\Role;
+use App\Events\FileOperationEvent;
+use App\Http\Controllers\CoreController;
+use App\Models\Import;
+use App\Support\OperationHeartbeat;
+use App\Traits\ApiResponse;
+use App\Traits\BroadcastsFileOperationProgress;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Concerns\Export;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Catalog\Http\Requests\CategoryImportRequest;
+use Modules\Catalog\Jobs\ImportCategoriesJob;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+// Parity port of Marvel\Http\Controllers\CategoryImportController
+// (legacy packages/marvel/src/Http/Controllers/CategoryImportController.php lines 1-315).
+// S34: the sample path comes from config('import.samples.category') instead of the missing config/marvel.php.
+// S41: the error report is read through Storage::disk('local')->path(), because v2 roots the local disk
+// at storage/app/private (same reasoning as S36 for products).
+
+class CategoryImportController extends CoreController
+{
+    use ApiResponse, BroadcastsFileOperationProgress;
+
+    public function __construct()
+    {
+        $this->middleware('auth:sanctum');
+        $this->middleware('permission:'.Permission::IMPORT_CATEGORY);
+    }
+
+    protected function heartbeat(int $operationId): OperationHeartbeat
+    {
+        return OperationHeartbeat::for($operationId);
+    }
+
+    public function import(CategoryImportRequest $request): JsonResponse
+    {
+        $file = $request->file('file');
+
+        $filePath = $file->store('imports', 'imports');
+
+        $import = Import::create([
+            'type' => FileOperationType::CATEGORY_IMPORT,
+            'file_path' => $filePath,
+            'file_name' => $file->getClientOriginalName(),
+            'status' => 'pending',
+            'total_rows' => 0,
+            'created_by' => $request->user()->id,
+        ]);
+
+        $this->heartbeat($import->id)->write('progress', [
+            'processed_rows' => 0,
+            'success_rows' => 0,
+            'failed_rows' => 0,
+        ]);
+
+        $this->broadcastFileOperationQueued(
+            FileOperationEvent::CATEGORY_IMPORT_QUEUED,
+            'category-import',
+            $import->id,
+            $import->total_rows ?: null,
+            'Category import queued.'
+        );
+
+        ImportCategoriesJob::dispatch($import->id);
+
+        return $this->apiResponse(__('message.MESSAGE.CATEGORY_IMPORT_STARTED'), 202, true, [
+            'import_id' => $import->id,
+            'status' => $import->status,
+        ]);
+    }
+
+    protected function estimateRowCount(string $filePath): int
+    {
+        try {
+            $fullPath = Storage::disk('imports')->exists($filePath)
+                ? Storage::disk('imports')->path($filePath)
+                : Storage::disk('public')->path($filePath);
+
+            if (! file_exists($fullPath)) {
+                return 0;
+            }
+
+            $reader = IOFactory::createReaderForFile($fullPath);
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($fullPath);
+
+            $total = 0;
+
+            foreach ($spreadsheet->getSheetNames() as $name) {
+                $sheet = $spreadsheet->getSheetByName($name);
+
+                if ($sheet) {
+                    $total += $sheet->getHighestDataRow();
+                }
+            }
+
+            $spreadsheet->disconnectWorksheets();
+            unset($spreadsheet, $reader);
+
+            return $total;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
+    public function status(int $id): JsonResponse
+    {
+        $user = auth()->user();
+        $baseQuery = Import::whereOperationType(FileOperationType::CATEGORY_IMPORT);
+        if ($user && ! $user->hasRole(Role::SUPER_ADMIN)) {
+            $baseQuery->where('created_by', $user->id);
+        }
+        $import = $baseQuery
+            ->select([
+                'id',
+                'status',
+                'total_rows',
+                'processed_rows',
+                'success_rows',
+                'failed_rows',
+                'errors',
+                'created_at',
+                'updated_at',
+                'created_by',
+            ])->findOrFail($id);
+
+        $this->authorize('view', $import);
+
+        $cancelPending = $this->heartbeat($id)->cancelRequested();
+        $progressData = $this->heartbeat($id)->read('progress');
+
+        $effectiveStatus = $cancelPending ? 'cancelling' : $import->status;
+
+        if (in_array($import->status, ['completed', 'completed_with_errors'], true)) {
+            $progress = 100.0;
+        } elseif (in_array($import->status, ['failed', 'cancelled'], true)) {
+            $progress = $progressData['progress'] ?? 0.0;
+        } elseif ($progressData && $import->status === 'processing' && ! $cancelPending) {
+            $progress = $progressData['progress'] ?? 99.0;
+        } else {
+            $progress = 0.0;
+        }
+
+        $processedRows = $progressData['processed_rows'] ?? $import->processed_rows;
+        $successRows = $progressData['success_rows'] ?? $import->success_rows;
+        $failedRows = $progressData['failed_rows'] ?? $import->failed_rows;
+
+        $isTerminal = in_array($import->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true);
+
+        return response()
+            ->json([
+                'status' => 200,
+                'message' => __('message.MESSAGE.CATEGORY_IMPORT_STATUS_FETCHED'),
+                'success' => true,
+                'data' => [
+                    'id' => $import->id,
+                    'status' => $effectiveStatus,
+                    'total_rows' => $import->total_rows,
+                    'processed_rows' => $processedRows,
+                    'successful_rows' => $successRows,
+                    'failed_rows' => $failedRows,
+                    'progress' => $progress,
+                    'errors' => $import->errors,
+                    'error_count' => is_array($import->errors) ? count($import->errors) : 0,
+                    'created_at' => optional($import->created_at)->toIso8601String(),
+                    'completed_at' => $isTerminal ? optional($import->updated_at)->toIso8601String() : null,
+                ],
+            ])
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
+    public function cancel(int $id): JsonResponse
+    {
+        $user = auth()->user();
+        $baseQuery = Import::whereOperationType(FileOperationType::CATEGORY_IMPORT);
+        if ($user && ! $user->hasRole(Role::SUPER_ADMIN)) {
+            $baseQuery->where('created_by', $user->id);
+        }
+        $import = $baseQuery
+            ->select(['id', 'status', 'created_by'])
+            ->findOrFail($id);
+
+        $this->authorize('cancel', $import);
+
+        if (in_array($import->status, ['completed', 'completed_with_errors', 'failed', 'cancelled'], true)) {
+            return $this->apiResponse(__('message.MESSAGE.IMPORT_CANNOT_CANCEL'), 409, false);
+        }
+
+        $this->heartbeat($import->id)->write('cancel', ['cancelled_at' => now()->toIso8601String()]);
+
+        $this->broadcastFileOperationCancelling(
+            FileOperationEvent::CATEGORY_IMPORT_CANCELLING,
+            'category-import',
+            $import->id,
+            'Category import cancelling.'
+        );
+
+        try {
+            $affected = Import::where('id', $import->id)
+                ->whereIn('status', ['pending', 'processing'])
+                ->update([
+                    'status' => 'cancelled',
+                ]);
+
+            if ($affected === 0) {
+                $import->refresh();
+                if ($import->isTerminal()) {
+                    return $this->apiResponse(__('message.MESSAGE.IMPORT_CANNOT_CANCEL'), 409, false);
+                }
+            } else {
+                $import->refresh();
+            }
+        } catch (QueryException $e) {
+            report($e);
+        }
+
+        $this->broadcastFileOperationTerminal(
+            FileOperationEvent::CATEGORY_IMPORT_CANCELLED,
+            'category-import',
+            $import->id,
+            'cancelled',
+            false,
+            [
+                'type' => 'category',
+                'import_id' => $import->id,
+                'progress' => 100.0,
+                'download_available' => false,
+            ]
+        );
+
+        return $this->apiResponse(__('message.MESSAGE.IMPORT_CANCELLED_SUCCESSFULLY'), 200, true, [
+            'import_id' => $import->id,
+            'status' => 'cancelled',
+        ]);
+    }
+
+    public function downloadErrors(int $id): BinaryFileResponse|JsonResponse
+    {
+        $user = auth()->user();
+        $baseQuery = Import::whereOperationType(FileOperationType::CATEGORY_IMPORT);
+        if ($user && ! $user->hasRole(Role::SUPER_ADMIN)) {
+            $baseQuery->where('created_by', $user->id);
+        }
+        $import = $baseQuery
+            ->select(['id', 'errors', 'created_by'])
+            ->findOrFail($id);
+
+        $this->authorize('view', $import);
+
+        if (empty($import->errors)) {
+            return $this->apiResponse(__('message.MESSAGE.IMPORT_NO_ERRORS'), 404, false);
+        }
+
+        $filename = "failed_category_import_rows_{$id}_".uniqid().'.xlsx';
+
+        $errors = collect($import->errors);
+
+        $export = new class($errors) implements Export, FromCollection, WithHeadings
+        {
+            protected $errors;
+
+            public function __construct($errors)
+            {
+                $this->errors = $errors;
+            }
+
+            public function collection(): Collection
+            {
+                return $this->errors->map(fn ($e) => [
+                    'sheet' => $e['sheet'] ?? '',
+                    'row' => $e['row'] ?? '',
+                    'name_en' => $e['name_en'] ?? '',
+                    'name_ar' => $e['name_ar'] ?? '',
+                    'parent_name_en' => $e['parent_name_en'] ?? '',
+                    'error_message' => $e['error_message'] ?? '',
+                ]);
+            }
+
+            public function headings(): array
+            {
+                return ['Sheet', 'Row', 'Name (EN)', 'Name (AR)', 'Parent Name (EN)', 'Error Message'];
+            }
+        };
+
+        Excel::store($export, $filename, 'local');
+
+        return response()->download(
+            Storage::disk('local')->path($filename),
+            $filename,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        )->deleteFileAfterSend(true);
+    }
+
+    public function downloadSample(): BinaryFileResponse|JsonResponse
+    {
+        $samplePath = config('import.samples.category');
+
+        if (! is_file($samplePath)) {
+            return $this->apiResponse(
+                __('message.IMPORT.SAMPLE_NOT_FOUND'),
+                404,
+                false
+            );
+        }
+
+        return response()->download(
+            $samplePath,
+            'category-import-sample.xlsx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+}

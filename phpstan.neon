@@ -262,3 +262,19 @@ parameters:
                 - booleanAnd.rightAlwaysTrue
                 - property.notFound
             path: app/Services/Import/BrandRowWriter.php
+        # Parity port of the legacy categories import/export (K5): the export reads the magic
+        # parent_name_en / image_*_url attributes it sets on the models, the export job keeps the
+        # legacy ZipArchive guard conditions, and the row writer keeps the legacy defensive checks
+        # (is_string on a string column, the image-attach success flag). Behaviour is pinned by
+        # tests/Feature/Catalog/CategoryImportTest.php and CategoryExportTest.php.
+        -
+            identifier: property.notFound
+            path: Modules/Catalog/app/Exports/CategoriesExport.php
+        -
+            identifier: if.alwaysTrue
+            path: Modules/Catalog/app/Jobs/ExportCategoriesJob.php
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - booleanAnd.rightAlwaysTrue
+            path: app/Services/Import/CategoryRowWriter.php
