@@ -261,7 +261,7 @@ return new class extends Migration
             // legacy pending_user_id emulation is replaced by the equivalent functional unique
             // index (MySQL 8.0.13+). Same guarantee: only rows with status = 'pending' collide.
             DB::statement(
-                "CREATE UNIQUE INDEX `idx_orders_user_pending_unique` ON `orders` "
+                'CREATE UNIQUE INDEX `idx_orders_user_pending_unique` ON `orders` '
                 ."((CASE WHEN `status` = 'pending' THEN `user_id` ELSE NULL END))"
             );
 
@@ -280,7 +280,7 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             DB::statement(
-                "CREATE UNIQUE INDEX `idx_orders_guest_pending_unique` ON `orders` "
+                'CREATE UNIQUE INDEX `idx_orders_guest_pending_unique` ON `orders` '
                 ."((CASE WHEN `status` = 'pending' THEN `guest_id` ELSE NULL END))"
             );
 
