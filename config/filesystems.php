@@ -92,6 +92,13 @@ return [
             'visibility' => 'public',
         ],
 
+        'flashSales' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/flash-sales'),
+            'url' => env('APP_URL').'/storage/flash-sales',
+            'visibility' => 'public',
+        ],
+
         'tags' => [
             'driver' => 'local',
             'root' => storage_path('app/public/tags'),
