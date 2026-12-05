@@ -2,6 +2,7 @@
 
 namespace Modules\Notifications\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ use Modules\Users\Models\User;
  * @property int $id
  * @property int $user_id
  * @property bool $is_active
+ * @property Carbon|null $last_used_at
  */
 // Parity port of App\Models\UserDeviceToken (legacy app/Models/UserDeviceToken.php, all lines).
 class UserDeviceToken extends Model
