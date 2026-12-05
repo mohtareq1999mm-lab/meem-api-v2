@@ -1,0 +1,72 @@
+<?php
+
+namespace Modules\Notifications\Notifications;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Notification;
+
+// Parity port of legacy App\Notifications\UserReviewRejectedNotification (all lines).
+// The `fcm` channel is the v2 no-op driver until push credentials are provided (see AppServiceProvider).
+class UserReviewRejectedNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public $review,
+    ) {
+        $this->onQueue(config('queue.queues.high'));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function via($notifiable): array
+    {
+        return ['database', 'fcm', 'broadcast'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toDatabase($notifiable): array
+    {
+        return [
+            'title' => [
+                'en' => __('notifications.review.rejected.title', [], 'en'),
+                'ar' => __('notifications.review.rejected.title', [], 'ar'),
+            ],
+            'message' => [
+                'en' => __('notifications.review.rejected.body', ['product_name' => data_get($this->review, 'product.name', '')], 'en'),
+                'ar' => __('notifications.review.rejected.body', ['product_name' => data_get($this->review, 'product.name', '')], 'ar'),
+            ],
+            'icon' => 'star',
+            'resource_type' => 'review',
+            'resource_id' => $this->review->id,
+            'action_url' => '/reviews/'.$this->review->id,
+            'review_id' => $this->review->id,
+            'product_id' => $this->review->product_id,
+        ];
+    }
+
+    public function toBroadcast($notifiable): BroadcastMessage
+    {
+        return (new BroadcastMessage($this->toDatabase($notifiable)))->onQueue(config('queue.queues.high'));
+    }
+
+    public function broadcastType(): string
+    {
+        return 'review.rejected';
+    }
+
+    public function broadcastAs(): string
+    {
+        return $this->broadcastType();
+    }
+
+    public function databaseType($notifiable): string
+    {
+        return $this->broadcastType();
+    }
+}
