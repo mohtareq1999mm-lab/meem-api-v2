@@ -16,4 +16,21 @@ return [
         ],
     ],
 
+    'coupon' => [
+        'assigned' => [
+            'title' => 'Coupon assigned to you',
+            'body' => 'The coupon :coupon_code has been assigned to your account.',
+        ],
+    ],
+    'review' => [
+        'approved' => [
+            'title' => 'Review approved',
+            'body' => 'Your review for :product_name has been approved and is now visible.',
+        ],
+        'rejected' => [
+            'title' => 'Review not approved',
+            'body' => 'Your review for :product_name could not be approved at this time.',
+        ],
+    ],
+
 ];
