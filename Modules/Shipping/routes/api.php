@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Shipping\Http\Controllers\FastShippingController;
+use Modules\Shipping\Http\Controllers\GeneralFastShippingController;
 use Modules\Shipping\Http\Controllers\ShippingPriceController;
 
 /*
@@ -19,4 +20,14 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // ======================== fast shipping settings ========================/
     Route::get('fast-shipping/settings', [FastShippingController::class, 'getSettings']);
     Route::put('fast-shipping/settings', [FastShippingController::class, 'updateSettings']);
+});
+
+/*
+ * Storefront fast-shipping availability probe: legacy routes/api.php line 127, inside
+ * the `v1/general` group with the `api` + `throttle:public-api` middleware, no auth.
+ * `POST general/fast-shipping/checkout` (legacy line 285) is not part of this ticket:
+ * it needs cart, orders and the payment checkout handler.
+ */
+Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
+    Route::get('fast-shipping/status', [GeneralFastShippingController::class, 'status']);
 });

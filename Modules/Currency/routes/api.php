@@ -4,6 +4,7 @@ use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Currency\Http\Controllers\CurrencyController;
 use Modules\Currency\Http\Controllers\CurrencyRateController;
+use Modules\Currency\Http\Controllers\GeneralCurrencyController;
 
 /*
  * Parity port of legacy Rest/Routes.php lines 250-254 (currencies), served under
@@ -26,4 +27,15 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
 
     // ======================== currency rates ========================/
     Route::apiResource('currency-rates', CurrencyRateController::class)->whereNumber('currency_rate')->middleware('permission:view-exchange-rates|create-exchange-rate|update-exchange-rate|delete-exchange-rate');
+});
+
+/*
+ * Storefront currency selection: legacy routes/api.php line 132, inside the
+ * `v1/general` group with the `api` + `throttle:public-api` middleware, no auth.
+ * A signed-in caller stores the choice; a guest only gets the currency back.
+ * The adjacent storefront read (`GET general/currencies`, legacy line 131) is not
+ * part of this ticket and stays unported (see docs/specs/PARITY-REVIEW.md).
+ */
+Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
+    Route::post('currencies/select', [GeneralCurrencyController::class, 'select']);
 });
