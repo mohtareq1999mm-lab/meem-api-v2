@@ -10,7 +10,7 @@ use Modules\Catalog\Http\Resources\General\BrandResource;
 use Modules\Product\Http\Resources\TagResource;
 
 // Parity port of App\Http\Resources\Product\ProductResource (legacy lines 14-207).
-// S13: `locations` blocks, S22: `reviews` block stripped.
+// S13: `locations` blocks stripped. The `reviews` block (S22) is restored by B4.
 class ProductResource extends JsonResource
 {
     use ConvertsProductPrice, HasProductFilters;
@@ -67,6 +67,7 @@ class ProductResource extends JsonResource
             ],
             'tags' => TagResource::collection($this->whenLoaded('tags')),
             'variants' => $this->whenLoaded('variations', fn () => $this->getVariants()),
+            'reviews' => ReviewResource::collection($this->whenLoaded('reviews')),
             $this->mergeWhen($this->relationLoaded('related_products'), fn () => ['related_products' => ProductMiniResource::collection($this->related_products)]),
             // Manual cross-selling (Q-01/Q-03, plan rev.3 §9): both keys are
             // guaranteed on the detail response because the service ALWAYS

@@ -45,9 +45,9 @@ class BrandService
     {
         $brand = Brand::query()->active()->search('slug', $slug, app()->getLocale())->first();
         if ($brand) {
-            // S22: the legacy withAvg(reviews) is stripped (reviews module).
             $brand->load(['products' => function ($q) {
                 $q->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq));
+                $q->withAvg(app(ProductService::class)->approvedReviews(), 'rating');
             }]);
             app(ProductService::class)->enrichCollectionWithPricing($brand->products);
         }
@@ -71,7 +71,7 @@ class BrandService
             })
             ->with(['products' => function ($query) use ($qty) {
                 $query->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq));
-                $query->with(['media'])->limit($qty);
+                $query->with(['media'])->withAvg(app(ProductService::class)->approvedReviews(), 'rating')->limit($qty);
             }])
             ->limit($qtyBrand)
             ->get()

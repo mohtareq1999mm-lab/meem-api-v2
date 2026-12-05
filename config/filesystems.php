@@ -160,6 +160,14 @@ return [
             'visibility' => 'public',
         ],
 
+        // B4: legacy config/filesystems.php lines 110-115.
+        'reviews' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/reviews'),
+            'url' => env('APP_URL').'/storage/reviews',
+            'visibility' => 'public',
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

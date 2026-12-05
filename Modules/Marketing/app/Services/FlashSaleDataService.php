@@ -14,7 +14,6 @@ use Modules\Product\Models\Product;
 
 // Parity port of App\Services\General\FlashSaleService
 // (legacy app/Services/General/FlashSaleService.php, all lines).
-// The reviews average (withAvg reviews.rating) is omitted until the reviews module (B4) lands.
 class FlashSaleDataService
 {
     use HasChannelFilter;
@@ -60,7 +59,7 @@ class FlashSaleDataService
         if ($flashSale) {
             $flashSale->load(['products' => function ($q) {
                 $q->active()->tap(fn ($qq) => $this->applyChannelHomeFilter($qq));
-                $q->with(['media']);
+                $q->with(['media'])->withAvg($this->productService->approvedReviews(), 'rating');
             }]);
             $this->productService->enrichCollectionWithPricing($flashSale->products);
         }
@@ -90,7 +89,7 @@ class FlashSaleDataService
                     $query->with([
                         'media',
                         'flash_sales' => fn ($q) => $q->valid(),
-                    ])->limit($qty);
+                    ])->withAvg($this->productService->approvedReviews(), 'rating')->limit($qty);
                 },
             ])->get()
             ->pluck('products')
@@ -153,6 +152,7 @@ class FlashSaleDataService
     {
         return Product::query()->active()
             ->with($this->endingRelations())
+            ->withAvg($this->productService->approvedReviews(), 'rating')
             ->select([
                 'id', 'name', 'slug', 'price', 'quantity',
                 'product_type', 'stock_quantity', 'in_stock', 'is_fast_shipping_available',

@@ -345,6 +345,14 @@ class Product extends Model implements HasMedia
         return $this->hasMany(ProductVariant::class, 'product_id')->with('attributeProducts.attributeValue.attribute');
     }
 
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'product_id');
+    }
+
     public function barcodes(): HasOne
     {
         return $this->hasOne(ProductBarcode::class, 'product_id');
