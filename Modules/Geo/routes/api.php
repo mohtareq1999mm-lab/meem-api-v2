@@ -4,6 +4,9 @@ use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Geo\Http\Controllers\CityController;
 use Modules\Geo\Http\Controllers\CountryController;
+use Modules\Geo\Http\Controllers\GeneralCityController;
+use Modules\Geo\Http\Controllers\GeneralCountryController;
+use Modules\Geo\Http\Controllers\GeneralGovernorateController;
 use Modules\Geo\Http\Controllers\GovernorateController;
 
 /*
@@ -31,4 +34,18 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
 
     // ======================== cities ========================/
     Route::apiResource('cities', CityController::class)->middleware('permission:view-city|create-city|update-city|delete-city');
+});
+
+/*
+ * Storefront geo reads: legacy routes/api.php lines 115-122, inside the `v1/general`
+ * group with the `api` + `throttle:public-api` middleware, no auth. The admin CRUD
+ * above stays authenticated and permission-gated.
+ */
+Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
+    Route::get('governorates', [GeneralGovernorateController::class, 'index']);
+    Route::get('governorates/{id}', [GeneralGovernorateController::class, 'show'])->whereNumber('id');
+    Route::get('countries', [GeneralCountryController::class, 'index']);
+    Route::get('countries/{id}', [GeneralCountryController::class, 'show'])->whereNumber('id');
+    Route::get('cities', [GeneralCityController::class, 'index']);
+    Route::get('cities/{id}', [GeneralCityController::class, 'show'])->whereNumber('id');
 });

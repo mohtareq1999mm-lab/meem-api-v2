@@ -45,16 +45,19 @@ Brands 14 -> 17 and categories 16 -> 19 is the apiResource expansion: legacy dec
 
 ## 2. Public storefront surface
 
-Legacy `routes/api.php` registers 94 public route entries. v2 serves 7 of them:
+Legacy `routes/api.php` registers 94 public route entries. v2 serves 15 of them: the seven catalog
+reads below plus the eight geo/currency/shipping storefront routes ported in
+`docs/specs/storefront-parity-gaps.md` (`general/governorates`, `general/countries`, `general/cities`
+and their `{id}` shows, `general/currencies`, `general/currencies/select`, `general/fast-shipping/status`).
 `general/brands`, `general/brands/{slug}`, `general/brands-products`, `general/categories`,
 `general/categories/{slug}`, `general/products`, `general/products/{slug}`.
 
-The other 87 have no public counterpart. They fall into three groups:
+The other 79 have no public counterpart. They fall into two groups:
 
-- **Belong to a merged ticket's family but were never ticketed as storefront reads:**
-  `GET general/countries`, `general/countries/{id}`, `general/cities`, `general/cities/{id}`,
-  `general/governorates`, `general/governorates/{id}`, `general/currencies`,
-  `POST general/currencies/select` (Geo+Currency), `GET general/fast-shipping/status` (Shipping).
+- **Storefront reads of merged families:** all ported now - `general/governorates`,
+  `general/countries`, `general/cities` and their `{id}` shows, `general/currencies`,
+  `general/currencies/select` (Geo+Currency) and `general/fast-shipping/status` (Shipping), see
+  `docs/specs/storefront-parity-gaps.md`.
 - **Modules with no ticket in this port:** banners, hero, sliders, tags, faqs, content-pages,
   promotions, flash sales, coupons, site-reviews, static-pages, settings, pickup-locations,
   nav-data, order-flows, payment-gateways, checkout webhooks, guest cart/checkout/orders (19

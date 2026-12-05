@@ -33,9 +33,9 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
  * Storefront currency selection: legacy routes/api.php line 132, inside the
  * `v1/general` group with the `api` + `throttle:public-api` middleware, no auth.
  * A signed-in caller stores the choice; a guest only gets the currency back.
- * The adjacent storefront read (`GET general/currencies`, legacy line 131) is not
- * part of this ticket and stays unported (see docs/specs/PARITY-REVIEW.md).
+ * The list read (`GET general/currencies`, legacy line 131) is ported here too.
  */
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
+    Route::get('currencies', [GeneralCurrencyController::class, 'index']);
     Route::post('currencies/select', [GeneralCurrencyController::class, 'select']);
 });

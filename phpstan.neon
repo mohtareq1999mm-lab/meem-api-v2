@@ -278,3 +278,13 @@ parameters:
                 - function.alreadyNarrowedType
                 - booleanAnd.rightAlwaysTrue
             path: app/Services/Import/CategoryRowWriter.php
+        # Parity port of the storefront geo reads (storefront-parity-gaps ticket): both `show`
+        # methods keep the legacy `! $record->status` guard, and `status` is a magic model column
+        # Larastan cannot see from the model docblock. Behaviour is pinned by
+        # tests/Feature/Geo/StorefrontGeoReadsTest.php.
+        -
+            identifier: property.notFound
+            path: Modules/Geo/app/Http/Controllers/GeneralCountryController.php
+        -
+            identifier: property.notFound
+            path: Modules/Geo/app/Http/Controllers/GeneralGovernorateController.php
