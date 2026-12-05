@@ -2,8 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
-use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
 use Modules\Cms\Http\Controllers\FaqsController;
+use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
 use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
