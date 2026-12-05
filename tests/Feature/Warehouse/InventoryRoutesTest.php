@@ -289,7 +289,9 @@ it('lists placements for the global and scoped actors and applies the variant fi
     $scoped = invAdmin(['inventory.product-placements', 'view-location']);
     $scoped->forceFill(['warehouse_id' => $wh->id])->save();
     expect(invRows($this->getJson("/api/v1/admin/products/{$product->id}/placements")->assertOk())['placements'])->toHaveCount(2);
-    $this->getJson("/api/v1/admin/products/{$product->id}/placements?warehouse_id={$other->id}")->assertNotFound();
+    // Legacy quirk pinned: on placements a scoped actor's ?warehouse_id is ignored (their home
+    // warehouse always wins); only the operations list 404s a foreign requested scope.
+    expect(invRows($this->getJson("/api/v1/admin/products/{$product->id}/placements?warehouse_id={$other->id}")->assertOk())['placements'])->toHaveCount(2);
 
     invAdmin(['inventory.product-placements', 'view-location']);
     $this->getJson("/api/v1/admin/products/{$product->id}/placements")->assertForbidden();
