@@ -22,6 +22,7 @@ class UpdateFlashSaleRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('flash_sale');
+
         return [
             'title' => ['sometimes', 'array'],
             'title.*' => ['sometimes', 'string', 'min:3', 'max:70', UniqueTranslationRule::for('flash_sales', 'title')->ignore($id)],

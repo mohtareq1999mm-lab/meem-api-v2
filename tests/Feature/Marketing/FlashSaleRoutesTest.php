@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
-function fsAdmin(array $permissions = []): User
+function flshAdmin(array $permissions = []): User
 {
     $user = User::factory()->create(['type' => 'admin']);
     foreach ($permissions as $p) {
@@ -28,7 +28,7 @@ function fsAdmin(array $permissions = []): User
     return $user;
 }
 
-function fsProduct(): Product
+function flshProduct(): Product
 {
     static $n = 0;
     $n++;
@@ -45,7 +45,7 @@ function fsProduct(): Product
     ]);
 }
 
-function fsMake(array $overrides = []): FlashSale
+function flshMake(array $overrides = []): FlashSale
 {
     static $i = 0;
     $i++;
@@ -63,7 +63,7 @@ function fsMake(array $overrides = []): FlashSale
     ], $overrides));
 }
 
-function fsPayload(array $overrides = []): array
+function flshPayload(array $overrides = []): array
 {
     return array_merge([
         'title' => ['en' => 'Big flash', 'ar' => 'فلاش كبير'],
@@ -90,10 +90,10 @@ it('rejects every admin flash-sale route without a token', function () {
 });
 
 it('gates the flash-sale routes on their legacy permissions', function (string $method, string $uri, string $permission) {
-    fsAdmin();
+    flshAdmin();
     expect($this->json($method, $uri)->status())->toBe(403);
 
-    fsAdmin([$permission]);
+    flshAdmin([$permission]);
     expect($this->json($method, $uri, [])->status())->not->toBe(403);
 })->with([
     ['GET', '/api/v1/flash-sale', P::VIEW_FlASH_SALE],
@@ -103,9 +103,9 @@ it('gates the flash-sale routes on their legacy permissions', function (string $
 ]);
 
 it('lists flash sales with the 13-key envelope and filters', function () {
-    fsAdmin([P::VIEW_FlASH_SALE]);
-    $live = fsMake(['title' => ['en' => 'Alpha live', 'ar' => 'ألفا']]);
-    fsMake(['status' => false, 'title' => ['en' => 'Beta off', 'ar' => 'بيتا']]);
+    flshAdmin([P::VIEW_FlASH_SALE]);
+    $live = flshMake(['title' => ['en' => 'Alpha live', 'ar' => 'ألفا']]);
+    flshMake(['status' => false, 'title' => ['en' => 'Beta off', 'ar' => 'بيتا']]);
 
     $response = $this->getJson('/api/v1/flash-sale')->assertOk();
     expect($response->json('data.total'))->toBe(2)
@@ -118,10 +118,10 @@ it('lists flash sales with the 13-key envelope and filters', function () {
 
 it('stores a flash sale, attaches products and flags them', function () {
     Storage::fake('flashSales');
-    fsAdmin([P::CREATE_FlASH_SALE]);
-    $product = fsProduct();
+    flshAdmin([P::CREATE_FlASH_SALE]);
+    $product = flshProduct();
 
-    $response = $this->post('/api/v1/flash-sale', fsPayload(['products' => [$product->id]]), ['Accept' => 'application/json'])->assertOk();
+    $response = $this->post('/api/v1/flash-sale', flshPayload(['products' => [$product->id]]), ['Accept' => 'application/json'])->assertOk();
 
     $data = $response->json('data');
     expect($data['slug'])->toBe('big-flash')
@@ -132,20 +132,20 @@ it('stores a flash sale, attaches products and flags them', function () {
 });
 
 it('validates the store payload', function () {
-    fsAdmin([P::CREATE_FlASH_SALE]);
+    flshAdmin([P::CREATE_FlASH_SALE]);
 
     $this->postJson('/api/v1/flash-sale', [])->assertUnprocessable()
         ->assertJsonValidationErrors(['title', 'description', 'start_date', 'end_date', 'type', 'discount', 'status']);
 
-    $this->postJson('/api/v1/flash-sale', fsPayload(['max_discount_amount' => null]))
+    $this->postJson('/api/v1/flash-sale', flshPayload(['max_discount_amount' => null]))
         ->assertUnprocessable()->assertJsonValidationErrors(['max_discount_amount']);
 });
 
 it('updates a flash sale, swaps products and clears the old flag', function () {
-    fsAdmin([P::UPDATE_FlASH_SALE]);
-    $sale = fsMake();
-    $p1 = fsProduct();
-    $p2 = fsProduct();
+    flshAdmin([P::UPDATE_FlASH_SALE]);
+    $sale = flshMake();
+    $p1 = flshProduct();
+    $p2 = flshProduct();
     $sale->products()->sync([$p1->id]);
     $p1->update(['has_flash_sale' => true]);
 
@@ -158,8 +158,8 @@ it('updates a flash sale, swaps products and clears the old flag', function () {
 });
 
 it('shows by id or slug and answers 404 for unknown', function () {
-    fsAdmin([P::VIEW_FlASH_SALE]);
-    $sale = fsMake();
+    flshAdmin([P::VIEW_FlASH_SALE]);
+    $sale = flshMake();
 
     expect($this->getJson("/api/v1/flash-sale/{$sale->id}")->json('data.id'))->toBe($sale->id)
         ->and($this->getJson("/api/v1/flash-sale/{$sale->slug}")->json('data.id'))->toBe($sale->id);
@@ -167,8 +167,8 @@ it('shows by id or slug and answers 404 for unknown', function () {
 });
 
 it('deletes a flash sale softly', function () {
-    fsAdmin([P::DELETE_FlASH_SALE]);
-    $sale = fsMake();
+    flshAdmin([P::DELETE_FlASH_SALE]);
+    $sale = flshMake();
 
     $this->deleteJson("/api/v1/flash-sale/{$sale->id}")->assertOk();
     expect(FlashSale::count())->toBe(0)
@@ -176,9 +176,9 @@ it('deletes a flash sale softly', function () {
 });
 
 it('reorders flash sales', function () {
-    fsAdmin([P::UPDATE_FlASH_SALE]);
-    $a = fsMake();
-    $b = fsMake();
+    flshAdmin([P::UPDATE_FlASH_SALE]);
+    $a = flshMake();
+    $b = flshMake();
 
     $this->putJson('/api/v1/flash-sale/reorder', ['flash_sales' => [$b->id, $a->id]])->assertOk();
     expect($b->fresh()->order)->toBeLessThan($a->fresh()->order);
@@ -187,9 +187,9 @@ it('reorders flash sales', function () {
 });
 
 it('returns the flash sales of a product', function () {
-    fsAdmin([P::VIEW_FlASH_SALE]);
-    $sale = fsMake();
-    $product = fsProduct();
+    flshAdmin([P::VIEW_FlASH_SALE]);
+    $sale = flshMake();
+    $product = flshProduct();
     $sale->products()->sync([$product->id]);
 
     expect($this->getJson('/api/v1/product-flash-sale-info?id='.$product->id)->json('data'))->toHaveCount(1)
@@ -197,10 +197,10 @@ it('returns the flash sales of a product', function () {
 });
 
 it('lists only valid flash sales on the storefront and finds one by slug', function () {
-    $live = fsMake();
-    fsMake(['status' => false]);
-    fsMake(['end_date' => now()->subDay()->toDateString(), 'start_date' => now()->subDays(4)->toDateString()]);
-    $product = fsProduct();
+    $live = flshMake();
+    flshMake(['status' => false]);
+    flshMake(['end_date' => now()->subDay()->toDateString(), 'start_date' => now()->subDays(4)->toDateString()]);
+    $product = flshProduct();
     $live->products()->sync([$product->id]);
 
     $list = $this->getJson('/api/v1/general/flash-sales')->assertOk();
@@ -217,12 +217,12 @@ it('lists only valid flash sales on the storefront and finds one by slug', funct
 });
 
 it('lists flash sale products, ending this week and ending today', function () {
-    $sale = fsMake(['end_date' => now()->toDateString()]);
-    $product = fsProduct();
+    $sale = flshMake(['end_date' => now()->toDateString()]);
+    $product = flshProduct();
     $product->update(['has_flash_sale' => true]);
     $sale->products()->sync([$product->id]);
-    $later = fsMake(['end_date' => now()->addDays(20)->toDateString()]);
-    $other = fsProduct();
+    $later = flshMake(['end_date' => now()->addDays(20)->toDateString()]);
+    $other = flshProduct();
     $other->update(['has_flash_sale' => true]);
     $later->products()->sync([$other->id]);
 
@@ -232,11 +232,11 @@ it('lists flash sale products, ending this week and ending today', function () {
 });
 
 it('computes flash sale prices by type with the cap', function () {
-    $product = fsProduct();
-    $pct = fsMake(['type' => 'percentage', 'discount' => 50, 'max_discount_amount' => 30]);
-    $fixed = fsMake(['type' => 'fixed_rate', 'discount' => 15]);
-    $final = fsMake(['type' => 'final_price', 'discount' => 10]);
-    $off = fsMake(['status' => false]);
+    $product = flshProduct();
+    $pct = flshMake(['type' => 'percentage', 'discount' => 50, 'max_discount_amount' => 30]);
+    $fixed = flshMake(['type' => 'fixed_rate', 'discount' => 15]);
+    $final = flshMake(['type' => 'final_price', 'discount' => 10]);
+    $off = flshMake(['status' => false]);
 
     expect($pct->calcPrice(100))->toBe(70.0)
         ->and($fixed->calcPrice(100))->toBe(85.0)
