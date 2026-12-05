@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
 use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
+use Modules\Cms\Http\Controllers\FaqsController;
+use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
 use Modules\Cms\Http\Controllers\HeroController;
@@ -31,6 +33,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::patch('hero/change-status', [HeroController::class, 'changeStatus'])->middleware('permission:update-hero');
     Route::patch('hero/{id}/toggle-active', [HeroController::class, 'toggleActive'])->whereNumber('id')->middleware('permission:update-hero');
     Route::apiResource('hero', HeroController::class)->middleware('permission:view-hero|create-hero|update-hero|delete-hero');
+
+    // ==================================== faqs (M4) ========================/
+    // Legacy Rest/Routes.php lines 303-305.
+    Route::put('faqs/reorder', [FaqsController::class, 'reorder'])->middleware('permission:update-faq');
+    Route::apiResource('faqs', FaqsController::class)->middleware('permission:view-faqs|create-faq|update-faq|delete-faq');
 });
 
 /*
@@ -45,4 +52,6 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     Route::get('sliders/{slug}', [GeneralSliderController::class, 'getSliderBySlug']);
     // M3: legacy routes/api.php line 82.
     Route::get('hero', [GeneralHeroController::class, 'index']);
+    // M4: legacy routes/api.php line 113.
+    Route::get('faqs', [GeneralFaqController::class, 'index']);
 });
