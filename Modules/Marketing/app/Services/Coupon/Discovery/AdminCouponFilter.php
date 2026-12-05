@@ -189,7 +189,7 @@ class AdminCouponFilter
     }
 
     /**
-     * @param array{is_public: ?bool, has_assignments: bool, has_targeting: bool} $caps
+     * @param  array{is_public: ?bool, has_assignments: bool, has_targeting: bool}  $caps
      */
     private static function applyCapabilities(Builder $query, array $caps): void
     {

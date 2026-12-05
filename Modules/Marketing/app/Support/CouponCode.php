@@ -1,6 +1,7 @@
 <?php
 
 namespace Modules\Marketing\Support;
+
 // Parity port of App\Support\CouponCode (legacy app/Support/CouponCode.php, all lines).
 
 /**

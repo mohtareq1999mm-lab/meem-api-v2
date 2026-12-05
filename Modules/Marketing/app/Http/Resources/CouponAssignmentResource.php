@@ -14,7 +14,7 @@ class CouponAssignmentResource extends JsonResource
             'id' => $this->id,
             'coupon_id' => $this->coupon_id,
             'user_id' => $this->user_id,
-            'user' => $this->whenLoaded('user', fn() => [
+            'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'email' => $this->user->email,

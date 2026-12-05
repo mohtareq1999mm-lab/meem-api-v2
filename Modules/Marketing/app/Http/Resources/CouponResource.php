@@ -6,7 +6,6 @@ use App\Http\Resources\Resource;
 use Modules\Marketing\Http\Resources\Coupon\CouponTargetingResource;
 use Modules\Marketing\Services\Coupon\Audience\CouponAudienceResolver;
 use Modules\Marketing\Services\Coupon\CouponValidator;
-use Illuminate\Http\Request;
 
 // Parity port of Marvel\Http\Resources\CouponResource
 // (legacy packages/marvel/src/Http/Resources/CouponResource.php, all lines).
