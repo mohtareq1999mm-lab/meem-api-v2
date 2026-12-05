@@ -6,7 +6,9 @@ use App\Audit\ActivityAuditService;
 use App\Enums\ItemType;
 use App\Enums\ProductType;
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -45,7 +47,7 @@ class StockOperationService
      *
      * @return array{0: Location, 1: int}
      *
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     * @throws ModelNotFoundException
      * @throws InvalidArgumentException
      */
     public function resolvePlaceableLocation(int $locationId, ?int $warehouseId = null): array
@@ -78,7 +80,7 @@ class StockOperationService
     }
 
     /**
-     * @throws \Illuminate\Auth\Access\AuthorizationException renders 403.
+     * @throws AuthorizationException renders 403.
      */
     public function authorizeStockOperation(mixed $user, int $warehouseId): void
     {
@@ -90,7 +92,7 @@ class StockOperationService
      *
      * @return array{0: Model, 1: Product, 2: ProductVariant|null}
      *
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     * @throws ModelNotFoundException
      * @throws InvalidArgumentException
      */
     public function resolveAuthority(int $productId, ?int $variantId): array
@@ -182,7 +184,7 @@ class StockOperationService
      *
      * @return array{placement: ProductLocation, applied: bool, hint_quantity: float}
      *
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException
+     * @throws ModelNotFoundException
      * @throws InvalidArgumentException
      */
     public function recordExistingPlacement(

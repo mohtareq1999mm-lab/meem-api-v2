@@ -6,7 +6,6 @@ namespace Modules\Warehouse\Http\Resources\Concerns;
 trait FormatsWmsProductVariant
 {
     /**
-     * @param  mixed  $product
      * @return array<string, mixed>|null
      */
     protected function formatProduct(mixed $product): ?array
@@ -32,7 +31,6 @@ trait FormatsWmsProductVariant
     }
 
     /**
-     * @param  mixed  $variant
      * @return array<string, mixed>|null
      */
     protected function formatVariant(mixed $variant): ?array
@@ -51,7 +49,6 @@ trait FormatsWmsProductVariant
     }
 
     /**
-     * @param  mixed  $variant
      * @return array<int, array<string, mixed>>
      */
     protected function variantAttributes(mixed $variant): array
