@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\AttributeController;
 use Modules\Catalog\Http\Controllers\BrandController;
 use Modules\Catalog\Http\Controllers\BrandExportController;
+use Modules\Catalog\Http\Controllers\BrandImportController;
 use Modules\Catalog\Http\Controllers\CategoryController;
 use Modules\Catalog\Http\Controllers\General\BrandController as GeneralBrandController;
 use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCategoryController;
@@ -14,11 +15,20 @@ use Modules\Catalog\Http\Controllers\General\CategoryController as GeneralCatego
  * legacy line 137). Route names stay unprefixed (`brands.show`) because
  * BrandResource switches the name field shape on request()->routeIs('brands.show').
  *
- * Brands import/export (legacy lines 160-169) is K4; the export half (165-169) is here, the import
- * half (160-164) follows.
+ * Brands import/export (legacy lines 160-169) is K4; the import half (160-164) and the export half
+ * (165-169) are both here.
  */
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->group(function () {
     // ======================== brands ========================/
+    // Brands import (K4, import half): legacy Rest/Routes.php lines 160-164, before the export block
+    // and the apiResource so `brands/import` is not swallowed by `brands/{brand}`. The legacy
+    // controller constructor gated every method on import-brand; the routes carry it.
+    Route::post('brands/import', [BrandImportController::class, 'import'])->name('admin.brands.import')->middleware('permission:import-brand');
+    Route::get('brands/import/sample', [BrandImportController::class, 'downloadSample'])->name('admin.brands.import.sample')->middleware('permission:import-brand');
+    Route::get('brands/import/{id}', [BrandImportController::class, 'status'])->whereNumber('id')->name('admin.brands.import.status')->middleware('permission:import-brand');
+    Route::post('brands/import/{id}/cancel', [BrandImportController::class, 'cancel'])->whereNumber('id')->name('admin.brands.import.cancel')->middleware('permission:import-brand');
+    Route::get('brands/import/{id}/download-errors', [BrandImportController::class, 'downloadErrors'])->whereNumber('id')->name('admin.brands.import.download-errors')->middleware('permission:import-brand');
+
     // Brands export (K4, export half): legacy Rest/Routes.php lines 165-169, before the
     // apiResource so `brands/export` is not swallowed by `brands/{brand}`. The legacy
     // controller constructor gated every method on export-brand; the routes carry it.

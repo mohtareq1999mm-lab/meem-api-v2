@@ -56,7 +56,7 @@ resource (Rest 205) and the commented-out `shippings` resource (Rest 453).
 | K2 | Categories CRUD + feature toggle | 6 |
 | K2b | Categories bulk-delete trio + file-operation foundation (done) | 3 |
 | K3 | Attributes CRUD (done) | 5 |
-| K4 | Brands import/export (export half done, 5 of 10 routes) | 10 |
+| K4 | Brands import/export (done) | 10 |
 | K5 | Categories import/export | 9 |
 | K6a | Products admin CRUD + bulk-delete + delete-all (done) | 7 |
 | K6b | Products public read + storefront brands-products (done) | 3 |

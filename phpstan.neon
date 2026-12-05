@@ -248,3 +248,17 @@ parameters:
         -
             identifier: if.alwaysTrue
             path: Modules/Catalog/app/Jobs/ExportBrandsJob.php
+        # Parity port of the legacy brands import (K4, import half): the controller keeps the legacy
+        # status-progress guard chain and the row writer keeps the legacy defensive checks and reads
+        # the magic Brand::slug column line for line. Behaviour is pinned by
+        # tests/Feature/Catalog/BrandImportTest.php (docs/specs/catalog/tickets/K4-brands-import.md).
+        -
+            identifiers:
+                - booleanAnd.rightAlwaysTrue
+                - elseif.alwaysFalse
+            path: Modules/Catalog/app/Http/Controllers/BrandImportController.php
+        -
+            identifiers:
+                - booleanAnd.rightAlwaysTrue
+                - property.notFound
+            path: app/Services/Import/BrandRowWriter.php
