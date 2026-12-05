@@ -3,6 +3,8 @@
 namespace Modules\Shipping\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Shipping\Models\PickupLocation;
+use Modules\Shipping\Observers\PickupLocationObserver;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -16,6 +18,15 @@ class EventServiceProvider extends ServiceProvider
      * @var array<string, array<int, string>>
      */
     protected $listen = [];
+
+    /**
+     * Model observers (legacy app/Providers/EventServiceProvider.php line 294).
+     *
+     * @var array<class-string, array<int, class-string>|class-string>
+     */
+    protected $observers = [
+        PickupLocation::class => [PickupLocationObserver::class],
+    ];
 
     /**
      * Keep Laravel's email verification listener from being registered once more for this module.
