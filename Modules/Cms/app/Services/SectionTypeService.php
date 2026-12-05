@@ -67,6 +67,7 @@ class SectionTypeService
 
         $result = ['front' => [], 'back' => []];
 
+        /** @var SectionTypeSetting $setting */
         foreach ($sectionType->settings as $setting) {
             $result[$setting->setting_key] = $setting->value;
         }

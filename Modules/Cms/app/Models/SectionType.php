@@ -22,6 +22,9 @@ class SectionType extends Model
         return 'type';
     }
 
+    /**
+     * @return HasMany<SectionTypeSetting, $this>
+     */
     public function settings(): HasMany
     {
         return $this->hasMany(SectionTypeSetting::class, 'section_type_id', 'id');
