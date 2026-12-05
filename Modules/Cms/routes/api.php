@@ -3,7 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
 use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
+use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
+use Modules\Cms\Http\Controllers\HeroController;
 use Modules\Cms\Http\Controllers\SliderController;
 
 /*
@@ -23,6 +25,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::patch('sliders/change-status', [SliderController::class, 'changeStatus'])->middleware('permission:update-slider');
     Route::put('sliders/reorder', [SliderController::class, 'reorder'])->middleware('permission:update-slider');
     Route::apiResource('sliders', SliderController::class)->middleware('permission:view-slider|create-slider|update-slider|delete-slider');
+
+    // ==================================== hero (M3) ========================/
+    // Legacy Rest/Routes.php lines 178-181. Note the singular `hero` prefix and PATCH verbs.
+    Route::patch('hero/change-status', [HeroController::class, 'changeStatus'])->middleware('permission:update-hero');
+    Route::patch('hero/{id}/toggle-active', [HeroController::class, 'toggleActive'])->whereNumber('id')->middleware('permission:update-hero');
+    Route::apiResource('hero', HeroController::class)->middleware('permission:view-hero|create-hero|update-hero|delete-hero');
 });
 
 /*
@@ -35,4 +43,6 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     // M2: legacy routes/api.php lines 79-80.
     Route::get('sliders', [GeneralSliderController::class, 'index']);
     Route::get('sliders/{slug}', [GeneralSliderController::class, 'getSliderBySlug']);
+    // M3: legacy routes/api.php line 82.
+    Route::get('hero', [GeneralHeroController::class, 'index']);
 });

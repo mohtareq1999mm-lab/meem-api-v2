@@ -3,6 +3,8 @@
 namespace Modules\Cms\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Cms\Models\Hero;
+use Modules\Cms\Observers\HeroObserver;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -16,6 +18,15 @@ class EventServiceProvider extends ServiceProvider
      * @var array<string, array<int, string>>
      */
     protected $listen = [];
+
+    /**
+     * Model observers (legacy app/Providers/EventServiceProvider.php line 305, M3 heroes).
+     *
+     * @var array<class-string, array<int, class-string>|class-string>
+     */
+    protected $observers = [
+        Hero::class => [HeroObserver::class],
+    ];
 
     /**
      * Keep Laravel's email verification listener from being registered once more for this module.

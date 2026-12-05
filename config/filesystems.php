@@ -101,6 +101,14 @@ return [
             'visibility' => 'public',
         ],
 
+        // M3: legacy config/filesystems.php lines 140-145.
+        'heroes' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/heroes'),
+            'url' => env('APP_URL').'/storage/heroes',
+            'visibility' => 'public',
+        ],
+
         // K6a: legacy config/filesystems.php lines 92-97.
         'products' => [
             'driver' => 'local',
