@@ -185,3 +185,30 @@ parameters:
         -
             identifier: if.alwaysTrue
             path: Modules/Product/app/Jobs/ExportProductsJob.php
+        # Parity port of the legacy product import services (K6c2): the image
+        # importer keeps the legacy defensive row-shape guards line for line, and
+        # the shared downloader keeps the legacy null Content-Length guard and the
+        # post-isset host fallback. Behaviour is pinned by
+        # tests/Feature/Product/ProductImportTest.php
+        # (docs/specs/catalog/tickets/K6c2-products-import.md).
+        -
+            identifier: nullCoalesce.offset
+            paths:
+                - app/Services/Import/ImageImporter.php
+                - app/Services/Import/ImportImageDownloader.php
+        -
+            identifier: notIdentical.alwaysTrue
+            paths:
+                - app/Services/Import/ImportImageDownloader.php
+        -
+            identifier: property.notFound
+            paths:
+                - app/Services/Import/ProductRowWriter.php
+        -
+            identifier: nullCoalesce.offset
+            paths:
+                - app/Support/ProductTypeSchema.php
+        -
+            identifier: property.notFound
+            paths:
+                - app/Services/Import/ProductImportService.php
