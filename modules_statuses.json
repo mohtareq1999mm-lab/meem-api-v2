@@ -9,5 +9,6 @@
     "Catalog": true,
     "Product": true,
     "Cms": true,
-    "Marketing": true
+    "Marketing": true,
+    "Settings": true
 }
