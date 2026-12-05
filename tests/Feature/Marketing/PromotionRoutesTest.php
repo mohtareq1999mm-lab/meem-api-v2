@@ -144,7 +144,7 @@ it('stores a promotion with both images and returns 201', function () {
     $response = $this->post('/api/v1/promotions', pmPayload(), ['Accept' => 'application/json'])->assertCreated();
 
     $data = $response->json('data');
-    expect($data['name'])->toBeArray()
+    expect($data['name'])->toBeString()
         ->and($data['discount'])->toEqual(15)
         ->and($data['value'])->toEqual(15)
         ->and($data['image']['desktop'])->toBeString()
@@ -255,7 +255,7 @@ it('shows a promotion by slug with its active products, 404 otherwise', function
 });
 
 it('matches the slug with a LIKE, as legacy does', function () {
-    $promotion = pmMake(['name' => ['en' => 'Winter clearance', 'ar' => 'شتاء']]);
+    $promotion = pmMake(['name' => ['en' => 'Winter clearance', 'ar' => 'شتاء'], 'slug' => 'winter-clearance']);
 
     $this->getJson('/api/v1/general/promotions/clearance')->assertOk()
         ->assertJsonPath('data.id', $promotion->id);

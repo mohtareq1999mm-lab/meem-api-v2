@@ -169,7 +169,7 @@ class PromotionRepository
 
                     if ($variantId) {
                         $variant = ProductVariant::query()->whereKey($variantId)->first();
-                        if (! $variant || (int) $variant->product_id !== $productId) {
+                        if (! $variant || (int) $variant->getAttribute('product_id') !== $productId) {
                             throw new MarvelBadRequestException('Gift variant does not belong to the selected product.');
                         }
                     }

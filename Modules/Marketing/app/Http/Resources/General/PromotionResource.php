@@ -15,7 +15,8 @@ class PromotionResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        /** @var array<string, mixed> $data */
+        $data = [
             'id' => $this->id,
             'name' => $this->getTranslation('name', app()->getLocale()),
             'slug' => $this->slug,
@@ -28,5 +29,7 @@ class PromotionResource extends JsonResource
                 'products' => ProductMiniResource::collection($this->products),
             ]),
         ];
+
+        return $data;
     }
 }
