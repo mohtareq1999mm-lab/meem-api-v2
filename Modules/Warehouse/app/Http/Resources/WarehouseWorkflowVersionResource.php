@@ -2,16 +2,16 @@
 
 namespace Modules\Warehouse\Http\Resources;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 // Parity port of App\Http\Resources\Wms\WarehouseWorkflowVersionResource (all lines).
 class WarehouseWorkflowVersionResource extends JsonResource
 {
     /**
-     * @param  \Illuminate\Http\Request  $request
      * @return array<string, mixed>
      */
-    public function toArray($request): array
+    public function toArray(Request $request): array
     {
         return [
             'id' => (int) $this->id,
