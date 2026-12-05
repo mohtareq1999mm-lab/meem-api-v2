@@ -2,9 +2,9 @@
 
 namespace Modules\Cms\Services;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Cms\Enums\StaticSectionType;
@@ -71,11 +71,8 @@ class StaticPageService
             throw ValidationException::withMessages(['media' => ['The media field is required.']]);
         }
 
-        $section = null;
-
-        DB::transaction(function () use ($page, $normalized, &$section) {
-            $section = $page->staticSections()->create($normalized);
-        });
+        /** @var StaticSection $section */
+        $section = DB::transaction(fn () => $page->staticSections()->create($normalized));
 
         if ($mediaFile) {
             $this->validateMediaMimeForType($mediaFile, $normalized['type']);
@@ -146,7 +143,7 @@ class StaticPageService
         }
 
         DB::transaction(function () use ($section, $data) {
-            if (! empty($data) || array_key_exists('config', $data) || array_key_exists('is_active', $data) || array_key_exists('content', $data) || array_key_exists('title', $data) || array_key_exists('type', $data)) {
+            if (! empty($data)) {
                 $section->update($data);
             }
         });
@@ -166,9 +163,6 @@ class StaticPageService
             } elseif ($shouldClearForTypeChange) {
                 $section->clearMediaCollection(StaticSection::COLLECTION_IMAGE);
                 $section->clearMediaCollection(StaticSection::COLLECTION_VIDEO);
-            } elseif ($mediaFile === null && isset($data['type']) && StaticSectionType::isMediaType($existingType) && $resolvedType !== $existingType) {
-                // Type changed between media kinds without new file: keep old behavior requires file (already validated above)
-                // If we reach here, we clear stale collection for safety when switching image<->video with new file already handled
             }
         } catch (\Throwable $e) {
             report($e);

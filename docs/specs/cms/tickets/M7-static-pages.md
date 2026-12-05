@@ -26,7 +26,8 @@ Storefront, legacy `routes/api.php` lines 96-100: `GET static-pages`, `GET stati
 
 1. **S1: migrations squashed**; the type/config/is_active backfill is not needed on a fresh schema.
 2. **S2: thumb conversion call order** changed (same as Hero S5), same 368x232 conversion.
-3. Controllers extend `CoreController` (v2 base providing `middleware()`).
+3. **S3: dead code dropped for PHPStan.** The update guard `!empty($data) || array_key_exists(...)` is reduced to `!empty($data)` (the extra terms could never be true when `$data` is empty), and the empty trailing `elseif` branch in `updateSection` media handling is removed. Behavior identical.
+4. Controllers extend `CoreController` (v2 base providing `middleware()`).
 
 ## Pinned legacy quirks
 
