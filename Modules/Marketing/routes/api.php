@@ -11,6 +11,7 @@ use Modules\Marketing\Http\Controllers\FlashSaleController;
 use Modules\Marketing\Http\Controllers\General\FlashSaleController as GeneralFlashSaleController;
 use Modules\Marketing\Http\Controllers\General\PromotionController as GeneralPromotionController;
 use Modules\Marketing\Http\Controllers\PromotionController;
+use Modules\Marketing\Http\Controllers\WishlistController;
 
 /*
  * MK1 promotions: parity port of legacy Rest/Routes.php line 344 (admin) and
@@ -40,6 +41,12 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
         Route::put('{id}/targeting', [CouponTargetingController::class, 'upsert'])->whereNumber('id')->name('api.admin.coupons.targeting.upsert')->middleware('permission:'.P::COUPONS_TARGETING_UPDATE);
         Route::delete('{id}/targeting', [CouponTargetingController::class, 'destroy'])->whereNumber('id')->name('api.admin.coupons.targeting.destroy')->middleware('permission:'.P::COUPONS_TARGETING_DELETE);
     });
+
+    // B3 wishlists: legacy Rest/Routes.php lines 334-342 (DELETE wishlists/{id} is the owner-scoped removal by product id).
+    Route::patch('wishlists/toggle', [WishlistController::class, 'toggle']);
+    Route::apiResource('wishlists', WishlistController::class)->only(['index', 'store']);
+    Route::get('wishlists/in_wishlist/{product_id}', [WishlistController::class, 'in_wishlist']);
+    Route::delete('wishlists/{id}', [WishlistController::class, 'destroy']);
 
     // B1 flash sale: legacy Rest/Routes.php lines 298-302.
     Route::put('flash-sale/reorder', [FlashSaleController::class, 'reorder'])->middleware('permission:update-flash-sale');
