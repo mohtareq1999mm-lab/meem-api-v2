@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use Modules\Warehouse\Http\Controllers\BarcodeScanController;
 use Modules\Warehouse\Http\Controllers\LocationController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
+use Modules\Warehouse\Http\Controllers\WarehouseWorkflowController;
+use Modules\Warehouse\Http\Controllers\WarehouseWorkflowSwitchController;
 
 /*
  * B9a warehouses: legacy packages/marvel/src/Rest/Routes.php lines 578-596 (verbatim URLs, gates and names).
@@ -46,4 +48,15 @@ Route::prefix('v1/admin/locations')->middleware(['api', 'auth:sanctum', 'throttl
 Route::prefix('v1/admin/barcode')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
     Route::post('scan', [BarcodeScanController::class, 'scan'])->middleware('permission:'.Permission::BARCODE_SCAN)->name('api.admin.barcode.scan');
     Route::get('scan', [BarcodeScanController::class, 'scan'])->middleware('permission:'.Permission::BARCODE_SCAN)->name('api.admin.barcode.scan.get');
+});
+
+/*
+ * B9b warehouse workflow: legacy Routes.php 614-623 (verbatim URLs, gates and names).
+ */
+Route::prefix('v1/admin/warehouse-workflow')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [WarehouseWorkflowController::class, 'show'])->middleware('permission:'.Permission::WAREHOUSE_WORKFLOW_SHOW)->name('api.admin.warehouse-workflow.show');
+    Route::get('/history', [WarehouseWorkflowController::class, 'history'])->middleware('permission:'.Permission::WAREHOUSE_WORKFLOW_HISTORY)->name('api.admin.warehouse-workflow.history');
+    Route::post('/publish', [WarehouseWorkflowController::class, 'publish'])->middleware('permission:'.Permission::WAREHOUSE_WORKFLOW_PUBLISH)->name('api.admin.warehouse-workflow.publish');
+    Route::get('/status', [WarehouseWorkflowSwitchController::class, 'status'])->middleware('permission:'.Permission::VIEW_SETTINGS)->name('api.admin.warehouse-workflow.status');
+    Route::put('/status', [WarehouseWorkflowSwitchController::class, 'update'])->middleware('permission:'.Permission::UPDATE_SETTINGS)->name('api.admin.warehouse-workflow.status.update');
 });
