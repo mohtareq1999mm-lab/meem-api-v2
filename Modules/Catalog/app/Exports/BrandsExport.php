@@ -24,7 +24,7 @@ class BrandsExport implements FromCollection, WithHeadings, WithTitle
      */
     protected ?Collection $cachedCollection = null;
 
-    public function collection()
+    public function collection(): Collection
     {
         if ($this->cachedCollection !== null) {
             return $this->cachedCollection;
