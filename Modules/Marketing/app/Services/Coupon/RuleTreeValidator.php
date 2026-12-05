@@ -52,14 +52,14 @@ final class RuleTreeValidator
 
         if (isset($node['type'])) {
             if (! is_string($node['type']) || EligibilityRuleType::tryFrom($node['type']) === null) {
-                $errors[] = 'Unknown rule type: '.(string) ($node['type'] ?? 'null').'.';
+                $errors[] = 'Unknown rule type: '.(string) $node['type'].'.';
             }
 
             if (isset($node['operator']) || isset($node['rules'])) {
                 $errors[] = 'Leaf rule must not contain operator/rules.';
             }
 
-            self::validateValue($node['type'] ?? null, $node['value'] ?? null, $errors);
+            self::validateValue($node['type'], $node['value'] ?? null, $errors);
 
             return;
         }

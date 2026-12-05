@@ -3,7 +3,6 @@
 namespace Modules\Marketing\Http\Controllers\Concerns;
 
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 // Shared form of the in-controller admin checks that legacy repeats in CouponRulesController,
@@ -27,8 +26,6 @@ trait AuthorizesCouponAdmin
                     return;
                 }
             }
-        } catch (HttpException $e) {
-            throw $e;
         } catch (Throwable $e) {
             // Fall through to the 403 below (legacy logs and denies).
         }
@@ -45,8 +42,6 @@ trait AuthorizesCouponAdmin
             if ($user->hasPermissionTo('update-coupon') || $user->hasPermissionTo('create-coupon')) {
                 return;
             }
-        } catch (HttpException $e) {
-            throw $e;
         } catch (Throwable $e) {
             // Fall through to the 403 below.
         }
