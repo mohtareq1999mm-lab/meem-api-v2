@@ -8,6 +8,8 @@ use Modules\Cms\Http\Controllers\General\FaqController as GeneralFaqController;
 use Modules\Cms\Http\Controllers\General\HeroController as GeneralHeroController;
 use Modules\Cms\Http\Controllers\General\SliderController as GeneralSliderController;
 use Modules\Cms\Http\Controllers\HeroController;
+use Modules\Cms\Http\Controllers\SectionController;
+use Modules\Cms\Http\Controllers\SectionTypeController;
 use Modules\Cms\Http\Controllers\SliderController;
 
 /*
@@ -38,6 +40,16 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     // Legacy Rest/Routes.php lines 303-305.
     Route::put('faqs/reorder', [FaqsController::class, 'reorder'])->middleware('permission:update-faq');
     Route::apiResource('faqs', FaqsController::class)->middleware('permission:view-faqs|create-faq|update-faq|delete-faq');
+
+    // ==================================== sections + section-types (M6) ========================/
+    // Legacy Rest/Routes.php lines 368-374. Custom routes precede the apiResource.
+    Route::put('sections/reorder', [SectionController::class, 'reorder']);
+    Route::get('sections/types', [SectionController::class, 'getTypeSection']);
+    Route::patch('sections/{section}/toggle-active', [SectionController::class, 'toggleStatus']);
+    Route::apiResource('sections', SectionController::class);
+    Route::apiResource('section-types', SectionTypeController::class)->except(['update', 'store', 'destroy']);
+    Route::match(['post', 'put', 'patch'], 'section-types/{type}/settings', [SectionTypeController::class, 'updateSettings']);
+    Route::get('section-types/{type}/settings', [SectionTypeController::class, 'settings']);
 });
 
 /*
