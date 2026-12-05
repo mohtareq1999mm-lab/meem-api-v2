@@ -2,7 +2,7 @@
 
 // M10: nav-data (legacy routes/api.php line 67) and enum-types (legacy Rest/Routes.php lines 626-638).
 
-use App\Services\General\HomeService;
+use App\Services\General\NavDataService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Modules\Catalog\Models\Category;
@@ -73,6 +73,6 @@ it('caches nav data and clears it when a category changes', function () {
     navCat('Beta');
     expect($this->getJson('/api/v1/general/nav-data')->json('data'))->toHaveCount(2);
 
-    HomeService::clearCache();
+    NavDataService::clearCache();
     expect(Cache::has('home:home-nav-bar'))->toBeFalse();
 });

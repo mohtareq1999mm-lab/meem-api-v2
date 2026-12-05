@@ -2,7 +2,7 @@
 
 namespace Modules\Catalog\Models;
 
-use App\Services\General\HomeService;
+use App\Services\General\NavDataService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,10 +70,10 @@ class Category extends Model implements HasMedia
 
         // Legacy CategoryObserver::flushCaches (app/Observers/CategoryObserver.php lines 122-125):
         // any category change clears the home/nav-bar cache.
-        static::saved(fn () => HomeService::clearCache());
-        static::deleted(fn () => HomeService::clearCache());
-        static::restored(fn () => HomeService::clearCache());
-        static::forceDeleted(fn () => HomeService::clearCache());
+        static::saved(fn () => NavDataService::clearCache());
+        static::deleted(fn () => NavDataService::clearCache());
+        static::restored(fn () => NavDataService::clearCache());
+        static::forceDeleted(fn () => NavDataService::clearCache());
 
         // Legacy quirk: rows whose slug was stored as a translation map are
         // unwrapped on retrieval.
