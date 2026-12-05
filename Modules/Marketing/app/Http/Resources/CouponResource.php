@@ -93,6 +93,7 @@ class CouponResource extends Resource
         if ($value === null || $value === '') {
             return null;
         }
+
         return round((float) $value, 2);
     }
 }
