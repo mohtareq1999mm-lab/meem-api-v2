@@ -19,7 +19,7 @@ class WarehouseAccess
 {
     public function warehouseIdFor(mixed $user): ?int
     {
-        $id = $user?->warehouse_id ?? null;
+        $id = $user->warehouse_id;
 
         return $id === null ? null : (int) $id;
     }
