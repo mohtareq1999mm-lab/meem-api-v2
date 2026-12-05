@@ -4,6 +4,7 @@ namespace Modules\Cms\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 // Parity port of Marvel\Http\Resources\ContactCollection
 // (legacy packages/marvel/src/Http/Resources/ContactCollection.php). Own `links` block, not the 13-key envelope.
@@ -14,7 +15,7 @@ class ContactCollection extends ResourceCollection
      */
     public function toArray(Request $request): array
     {
-        /** @var \Illuminate\Pagination\LengthAwarePaginator<int, mixed> $paginator */
+        /** @var LengthAwarePaginator<int, mixed> $paginator */
         $paginator = $this->resource;
 
         return [
