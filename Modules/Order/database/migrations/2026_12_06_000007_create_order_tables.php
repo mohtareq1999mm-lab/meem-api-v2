@@ -257,12 +257,13 @@ return new class extends Migration
         $driver = DB::connection()->getDriverName();
 
         if ($driver === 'mysql') {
-            DB::statement("
-                ALTER TABLE `orders`
-                ADD COLUMN `pending_user_id` BIGINT UNSIGNED
-                GENERATED ALWAYS AS (CASE WHEN `status` = 'pending' THEN `user_id` ELSE NULL END) STORED
-            ");
-            DB::statement('CREATE UNIQUE INDEX `idx_orders_user_pending_unique` ON `orders` (`pending_user_id`)');
+            // MySQL 8.4 rejects a STORED generated column derived from an FK column, so the
+            // legacy pending_user_id emulation is replaced by the equivalent functional unique
+            // index (MySQL 8.0.13+). Same guarantee: only rows with status = 'pending' collide.
+            DB::statement(
+                "CREATE UNIQUE INDEX `idx_orders_user_pending_unique` ON `orders` "
+                ."((CASE WHEN `status` = 'pending' THEN `user_id` ELSE NULL END))"
+            );
 
             return;
         }
@@ -278,12 +279,10 @@ return new class extends Migration
         $driver = DB::connection()->getDriverName();
 
         if ($driver === 'mysql') {
-            DB::statement("
-                ALTER TABLE `orders`
-                ADD COLUMN `pending_guest_id` BIGINT UNSIGNED
-                AS (CASE WHEN `status` = 'pending' THEN `guest_id` ELSE NULL END) VIRTUAL
-            ");
-            DB::statement('CREATE UNIQUE INDEX `idx_orders_guest_pending_unique` ON `orders` (`pending_guest_id`)');
+            DB::statement(
+                "CREATE UNIQUE INDEX `idx_orders_guest_pending_unique` ON `orders` "
+                ."((CASE WHEN `status` = 'pending' THEN `guest_id` ELSE NULL END))"
+            );
 
             return;
         }
@@ -299,7 +298,6 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             DB::statement('DROP INDEX `idx_orders_guest_pending_unique` ON `orders`');
-            DB::statement('ALTER TABLE `orders` DROP COLUMN `pending_guest_id`');
 
             return;
         }
@@ -313,7 +311,6 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             DB::statement('DROP INDEX `idx_orders_user_pending_unique` ON `orders`');
-            DB::statement('ALTER TABLE `orders` DROP COLUMN `pending_user_id`');
 
             return;
         }
