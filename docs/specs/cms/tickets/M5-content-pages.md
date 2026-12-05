@@ -24,6 +24,7 @@ None. Controller and storefront are line-for-line ports.
 
 ## Pinned legacy quirks
 
+- Controllers extend CoreController (v2 base that provides middleware()), as the other ported controllers do.
 - Admin index is fixed at 15 per page, no search or order.
 - Store: 201, slug from `Str::slug(title.en)`, always active; title unique per locale, max 30.
 - Update: missing id answers 404 through the controller; unique title ignores the page itself.

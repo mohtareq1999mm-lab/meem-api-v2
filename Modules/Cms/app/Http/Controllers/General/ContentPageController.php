@@ -3,7 +3,7 @@
 namespace Modules\Cms\Http\Controllers\General;
 
 use App\Enums\FrontendResource;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\CoreController;
 use App\Traits\ApiResponse;
 use App\Traits\HasCache;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +13,7 @@ use Modules\Cms\Models\ContentPage;
 // Parity port of App\Http\Controllers\Api\General\ContentPageController
 // (legacy app/Http/Controllers/Api/General/ContentPageController.php).
 // Only active pages with active sections; cached per URL; missing slug is a 404.
-class ContentPageController extends Controller
+class ContentPageController extends CoreController
 {
     use ApiResponse, HasCache;
 

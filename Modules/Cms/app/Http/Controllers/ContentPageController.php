@@ -4,7 +4,7 @@ namespace Modules\Cms\Http\Controllers;
 
 use App\Enums\FrontendResource;
 use App\Enums\Permission;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\CoreController;
 use App\Traits\ApiResponse;
 use App\Traits\HasCache;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +20,7 @@ use Modules\Cms\Models\ContentPage;
 // (legacy packages/marvel/src/Http/Controllers/ContentPageController.php).
 // Quirks kept: index is fixed at 15 per page; store is 201 and slugs the English title;
 // attach-sections with an empty list detaches every section and answers the delete message.
-class ContentPageController extends Controller
+class ContentPageController extends CoreController
 {
     use ApiResponse, HasCache;
 
