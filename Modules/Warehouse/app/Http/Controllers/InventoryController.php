@@ -81,7 +81,7 @@ class InventoryController extends WmsAdminController
                 (int) $data['quantity'],
                 $data['reference'] ?? null,
                 $data['idempotency_key'] ?? null,
-                isset($data['product_variant_id']) && $data['product_variant_id'] !== null ? (int) $data['product_variant_id'] : null,
+                isset($data['product_variant_id']) ? (int) $data['product_variant_id'] : null,
             );
         } catch (ModelNotFoundException $e) {
             throw new NotFoundHttpException(__('wms.stock.product_not_found'), $e);
@@ -140,7 +140,7 @@ class InventoryController extends WmsAdminController
                 (int) $data['quantity'],
                 $data['reference'] ?? null,
                 $data['idempotency_key'] ?? null,
-                isset($data['product_variant_id']) && $data['product_variant_id'] !== null ? (int) $data['product_variant_id'] : null,
+                isset($data['product_variant_id']) ? (int) $data['product_variant_id'] : null,
             );
         } catch (ModelNotFoundException $e) {
             throw new NotFoundHttpException(__('wms.stock.product_not_found'), $e);

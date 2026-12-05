@@ -38,11 +38,13 @@ parameters:
                 - return.type
                 - nullCoalesce.offset
             path: app/Exceptions/Handler.php
-        # Legacy JsonResource subclasses read model attributes through magic properties.
+        # Legacy JsonResource subclasses read model attributes through magic properties and keep
+        # the legacy defensive nullsafe chains (attribute relations can be orphaned in legacy data).
         -
             identifiers:
                 - property.notFound
                 - method.notFound
+                - nullsafe.neverNull
             paths:
                 - app/Http/Resources/*
                 - Modules/*/app/Http/Resources/*

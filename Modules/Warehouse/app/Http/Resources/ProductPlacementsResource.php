@@ -2,6 +2,7 @@
 
 namespace Modules\Warehouse\Http\Resources;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Product\Models\Product;
@@ -33,7 +34,7 @@ class ProductPlacementsResource extends JsonResource
         $reserved = (int) ($product->reserved_quantity ?? 0);
 
         $variants = $product->relationLoaded('variations')
-            ? $product->variations->map(fn ($v) => [
+            ? $product->variations->map(fn (Model $v): array => [
                 'id' => $v->id,
                 'sku' => $v->sku ?? null,
                 'stock_quantity' => (int) ($v->stock_quantity ?? 0),
