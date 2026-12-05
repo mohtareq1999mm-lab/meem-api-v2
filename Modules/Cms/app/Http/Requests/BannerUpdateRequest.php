@@ -1,0 +1,49 @@
+<?php
+
+namespace Modules\Cms\Http\Requests;
+
+use CodeZero\UniqueTranslation\UniqueTranslationRule;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
+
+// Parity port of Marvel\Http\Requests\BannerUpdateRequest
+// (legacy packages/marvel/src/Http/Requests/BannerUpdateRequest.php lines 10-56).
+// Pinned quirk: description minimum is 10 here against 5 in the create request.
+class BannerUpdateRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     */
+    public function rules(): array
+    {
+        $id = $this->route('banner');
+
+        return [
+            'title' => 'sometimes | array',
+            'title.en' => 'sometimes | string | max:255 | min:3 | '.UniqueTranslationRule::for('banners', 'title')->ignore($id),
+            'title.ar' => 'sometimes | string | max:255 | min:3 | '.UniqueTranslationRule::for('banners', 'title')->ignore($id),
+            'description' => 'sometimes | array',
+            'description.en' => 'nullable|string|max:500|min:10|'.UniqueTranslationRule::for('banners', 'description')->ignore($id),
+            'description.ar' => 'nullable|string|max:500|min:10|'.UniqueTranslationRule::for('banners', 'description')->ignore($id),
+            'image_desktop' => 'sometimes|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'image_mobile' => 'sometimes|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'status' => 'sometimes | in:0,1',
+            'products' => 'sometimes|array',
+            'products.*' => 'exists:products,id',
+        ];
+    }
+
+    public function failedValidation(Validator $validator)
+    {
+        throw new ValidationException($validator);
+    }
+}

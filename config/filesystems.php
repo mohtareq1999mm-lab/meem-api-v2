@@ -85,6 +85,14 @@ return [
             'visibility' => 'public',
         ],
 
+        // M1: legacy config/filesystems.php lines 80-85.
+        'banners' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/banners'),
+            'url' => env('APP_URL').'/storage/banners',
+            'visibility' => 'public',
+        ],
+
         // K6a: legacy config/filesystems.php lines 92-97.
         'products' => [
             'driver' => 'local',
