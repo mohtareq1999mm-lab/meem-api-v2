@@ -10,5 +10,6 @@
     "Product": true,
     "Cms": true,
     "Marketing": true,
-    "Settings": true
+    "Settings": true,
+    "Notifications": true
 }
