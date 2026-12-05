@@ -50,6 +50,9 @@ it('rejects section routes without a token', function () {
 });
 
 it('gates routes on their legacy permissions', function (string $method, string $uri, string $permission) {
+    // Route-model binding runs before controller middleware, so the section must exist.
+    $uri = str_replace('/sections/1', '/sections/'.secMake()->id, $uri);
+
     secAdmin();
     expect($this->json($method, $uri)->status())->toBe(403);
 
