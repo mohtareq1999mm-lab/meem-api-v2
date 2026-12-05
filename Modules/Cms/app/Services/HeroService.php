@@ -191,6 +191,7 @@ class HeroService
                 return false;
             }
         }
+
         return (bool) $value;
     }
 

@@ -74,6 +74,7 @@ class HeroController extends CoreController
     {
         try {
             $hero = $this->heroService->findById($id);
+
             return $this->apiResponse(FETCH_DATA_SUCCESSFULLY, 200, true, HeroResource::make($hero));
         } catch (ModelNotFoundException $e) {
             return $this->apiResponse(NOT_FOUND, 404, false);
