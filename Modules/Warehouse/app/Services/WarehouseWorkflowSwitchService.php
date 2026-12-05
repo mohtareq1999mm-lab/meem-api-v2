@@ -142,7 +142,7 @@ class WarehouseWorkflowSwitchService
      */
     protected function fetchStoredState(): array
     {
-        $options = Settings::query()->first()?->options ?? [];
+        $options = Settings::query()->first()->options ?? [];
 
         return (array) data_get($options, 'warehouse', []);
     }
