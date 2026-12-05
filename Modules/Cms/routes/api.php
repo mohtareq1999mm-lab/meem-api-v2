@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\Http\Controllers\BannerController;
+use Modules\Cms\Http\Controllers\ContactController;
 use Modules\Cms\Http\Controllers\ContentPageController;
 use Modules\Cms\Http\Controllers\FaqsController;
 use Modules\Cms\Http\Controllers\General\BannerController as GeneralBannerController;
@@ -68,6 +69,13 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:admin', 'lang'])->gro
     Route::patch('site-reviews/{id}/approve', [SiteReviewController::class, 'approve'])->whereNumber('id')->middleware('permission:approve-site-reviews');
     Route::patch('site-reviews/{id}/reject', [SiteReviewController::class, 'reject'])->whereNumber('id')->middleware('permission:reject-site-reviews');
 
+    // ==================================== contacts (M9) ========================/
+    // Legacy Rest/Routes.php lines 131-134. Custom routes precede the apiResource.
+    Route::post('contacts/{id}/reply', [ContactController::class, 'sendReply']);
+    Route::delete('contacts/delete-all', [ContactController::class, 'deleteAll']);
+    Route::delete('contacts/delete-all-read', [ContactController::class, 'deleteAllReadContacts']);
+    Route::apiResource('contacts', ContactController::class)->except(['update', 'store']);
+
     // ==================================== static pages (M7) ========================/
     // Legacy Rest/Routes.php lines 376-384. Pages bind by slug; reorder precedes {static_section}.
     Route::get('static-pages', [StaticPageController::class, 'index']);
@@ -109,4 +117,13 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
  */
 Route::prefix('v1/general')->middleware(['api', 'auth:sanctum', 'throttle:authenticated'])->group(function () {
     Route::post('site-reviews', [GeneralSiteReviewController::class, 'store']);
+});
+
+/*
+ * M9 public contact inbox: legacy Rest/Routes.php lines 123-129 (`throttle:sensitive` + `lang`, no auth).
+ * `POST contacts` is the alias kept by legacy. The `sensitive` limiter is undefined in legacy and here.
+ */
+Route::prefix('v1')->middleware(['throttle:sensitive', 'lang'])->group(function () {
+    Route::post('contact-us', [ContactController::class, 'store']);
+    Route::post('contacts', [ContactController::class, 'store'])->name('contacts.store');
 });
