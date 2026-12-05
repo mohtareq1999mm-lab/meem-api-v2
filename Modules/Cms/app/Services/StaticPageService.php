@@ -251,6 +251,7 @@ class StaticPageService
             $normalized['config'] = null;
         }
 
+
         // Ensure content defaults to empty map for text if not supplied? Let validation handle required.
         return $normalized;
     }
@@ -263,6 +264,7 @@ class StaticPageService
         if ($type === StaticSectionType::VIDEO) {
             return StaticSection::COLLECTION_VIDEO;
         }
+
         // Default fallback — treat as image collection for safety
         return StaticSection::COLLECTION_IMAGE;
     }

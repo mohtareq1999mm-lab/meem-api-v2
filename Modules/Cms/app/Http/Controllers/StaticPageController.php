@@ -18,6 +18,7 @@ use Modules\Cms\Http\Resources\StaticSectionResource;
 use Modules\Cms\Models\StaticPage;
 use Modules\Cms\Models\StaticSection;
 use Modules\Cms\Services\StaticPageService;
+
 class StaticPageController extends CoreController
 {
     use ApiResponse, HasCache;
