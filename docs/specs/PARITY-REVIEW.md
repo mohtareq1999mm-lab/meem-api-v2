@@ -68,6 +68,9 @@ The other 87 have no public counterpart. They fall into three groups:
 
 ### 3.1 Three live legacy routes with no v2 equivalent
 
+**Update (storefront-parity-gaps ticket):** the first two rows are now ported, with tests and a
+deviation record in `docs/specs/storefront-parity-gaps.md`. The third stays with the orders module.
+
 | Route | Legacy | Owning ticket | Note |
 | --- | --- | --- | --- |
 | `POST /api/v1/general/currencies/select` | `routes/api.php` 132 | Geo+Currency | `Api\Currency\CurrencyController::select` + `SelectCurrencyRequest` + `UserCurrencyPreferenceService::setUserPreference` + `CurrencyService::forgetEffectiveCode`. All four dependencies already exist in v2 (`Modules/Currency`), so this is a small port. |
@@ -142,7 +145,8 @@ range. This is the index, grouped by the decision behind it.
 
 ## 7. What is left
 
-1. Two small ports from 3.1 (`currencies/select`, `fast-shipping/status`).
+1. ~~Two small ports from 3.1 (`currencies/select`, `fast-shipping/status`)~~ - done, see
+   `docs/specs/storefront-parity-gaps.md`.
 2. The public storefront surface in 2: either ticketed module by module, or decided out of scope by
    the owner.
 3. Everything in 2's second group has no ticket yet; it is not a defect in what has landed.
