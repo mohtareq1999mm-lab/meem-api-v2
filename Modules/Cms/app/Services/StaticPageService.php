@@ -37,7 +37,7 @@ class StaticPageService
         $page = $this->getBySlug($slug);
 
         if (! $page) {
-            throw (new ModelNotFoundException())->setModel(StaticPage::class);
+            throw (new ModelNotFoundException)->setModel(StaticPage::class);
         }
 
         return $page;
@@ -212,7 +212,7 @@ class StaticPageService
             ->count();
 
         if ($existingCount !== count(array_unique($sectionIds))) {
-            throw (new ModelNotFoundException())->setModel(StaticSection::class);
+            throw (new ModelNotFoundException)->setModel(StaticSection::class);
         }
 
         DB::transaction(function () use ($page, $sectionIds) {
@@ -230,7 +230,7 @@ class StaticPageService
     private function assertSectionBelongsToPage(StaticPage $page, StaticSection $section): void
     {
         if ((int) $section->static_page_id !== (int) $page->id) {
-            throw (new ModelNotFoundException())->setModel(StaticSection::class);
+            throw (new ModelNotFoundException)->setModel(StaticSection::class);
         }
     }
 

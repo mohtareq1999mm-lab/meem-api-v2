@@ -8,6 +8,7 @@ use App\Traits\ApiResponse;
 use App\Traits\HasCache;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 use Modules\Cms\Http\Requests\ReorderStaticSectionsRequest;
 use Modules\Cms\Http\Requests\StoreStaticSectionRequest;
 use Modules\Cms\Http\Requests\UpdateStaticPageRequest;
@@ -78,7 +79,7 @@ class StaticPageController extends CoreController
             );
         } catch (ModelNotFoundException $e) {
             return $this->apiResponse(NOT_FOUND, 404, false);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             throw $e;
         }
         $this->flushTag(FrontendResource::STATIC_PAGES->value);

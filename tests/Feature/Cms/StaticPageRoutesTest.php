@@ -20,7 +20,7 @@ beforeEach(function () {
     Storage::fake('static-pages');
 });
 
-function spAdmin(array $permissions = []): User
+function stpAdmin(array $permissions = []): User
 {
     $user = User::factory()->create(['type' => 'admin']);
     foreach ($permissions as $p) {
@@ -32,7 +32,7 @@ function spAdmin(array $permissions = []): User
     return $user;
 }
 
-function spPage(string $slug = 'about-us', array $o = []): StaticPage
+function stpPage(string $slug = 'about-us', array $o = []): StaticPage
 {
     return StaticPage::create(array_merge([
         'slug' => $slug,
@@ -41,7 +41,7 @@ function spPage(string $slug = 'about-us', array $o = []): StaticPage
     ], $o));
 }
 
-function spSection(StaticPage $page, array $o = []): StaticSection
+function stpSection(StaticPage $page, array $o = []): StaticSection
 {
     return StaticSection::create(array_merge([
         'static_page_id' => $page->id,
@@ -51,7 +51,7 @@ function spSection(StaticPage $page, array $o = []): StaticSection
     ], $o));
 }
 
-function spTextPayload(array $o = []): array
+function stpTextPayload(array $o = []): array
 {
     return array_merge([
         'type' => 'text',
@@ -74,14 +74,14 @@ it('rejects admin routes without a token', function () {
 });
 
 it('gates routes on their legacy permissions', function (string $method, string $uri, string $permission) {
-    $page = spPage();
-    $s = spSection($page);
+    $page = stpPage();
+    $s = stpSection($page);
     $uri = str_replace('{s}', (string) $s->id, $uri);
 
-    spAdmin();
+    stpAdmin();
     expect($this->json($method, $uri)->status())->toBe(403);
 
-    spAdmin([$permission]);
+    stpAdmin([$permission]);
     expect($this->json($method, $uri, [])->status())->not->toBe(403);
 })->with([
     ['GET', '/api/v1/static-pages', P::VIEW_STATIC_PAGES],
@@ -94,9 +94,9 @@ it('gates routes on their legacy permissions', function (string $method, string 
 ]);
 
 it('lists and shows pages with localized titles and sections', function () {
-    spAdmin([P::VIEW_STATIC_PAGES]);
-    $page = spPage();
-    spSection($page);
+    stpAdmin([P::VIEW_STATIC_PAGES]);
+    $page = stpPage();
+    stpSection($page);
 
     $this->getJson('/api/v1/static-pages')->assertOk()->assertJsonPath('data.0.slug', 'about-us')->assertJsonCount(1, 'data.0.sections');
     $r = $this->getJson('/api/v1/static-pages/about-us')->assertOk();
@@ -106,8 +106,8 @@ it('lists and shows pages with localized titles and sections', function () {
 });
 
 it('updates title and is_active and validates', function () {
-    spAdmin([P::UPDATE_STATIC_PAGES]);
-    spPage();
+    stpAdmin([P::UPDATE_STATIC_PAGES]);
+    stpPage();
 
     $this->putJson('/api/v1/static-pages/about-us', ['title' => ['en' => 'New', 'ar' => 'جديد'], 'is_active' => 0])
         ->assertOk()->assertJsonPath('data.is_active', false);
@@ -117,22 +117,22 @@ it('updates title and is_active and validates', function () {
 });
 
 it('creates a text section (200) and rejects invalid shapes', function () {
-    spAdmin([P::CREATE_STATIC_SECTIONS]);
-    $page = spPage();
+    stpAdmin([P::CREATE_STATIC_SECTIONS]);
+    $page = stpPage();
 
-    $this->postJson('/api/v1/static-pages/about-us/sections', spTextPayload())->assertOk()->assertJsonPath('data.type', 'text');
+    $this->postJson('/api/v1/static-pages/about-us/sections', stpTextPayload())->assertOk()->assertJsonPath('data.type', 'text');
     expect($page->staticSections()->count())->toBe(1);
 
-    $this->postJson('/api/v1/static-pages/about-us/sections', spTextPayload(['content' => [['x' => 1]]]))->assertUnprocessable()->assertJsonValidationErrors('content');
-    $this->postJson('/api/v1/static-pages/about-us/sections', spTextPayload(['content' => null]))->assertUnprocessable()->assertJsonValidationErrors('content');
+    $this->postJson('/api/v1/static-pages/about-us/sections', stpTextPayload(['content' => [['x' => 1]]]))->assertUnprocessable()->assertJsonValidationErrors('content');
+    $this->postJson('/api/v1/static-pages/about-us/sections', stpTextPayload(['content' => null]))->assertUnprocessable()->assertJsonValidationErrors('content');
     $this->postJson('/api/v1/static-pages/about-us/sections', ['type' => 'text', 'content' => ['en' => ['a' => 1]]])->assertUnprocessable()->assertJsonValidationErrors('title');
-    $this->postJson('/api/v1/static-pages/about-us/sections', spTextPayload(['type' => 'bogus']))->assertUnprocessable();
-    $this->postJson('/api/v1/static-pages/about-us/sections', spTextPayload(['remove_media' => 1]))->assertUnprocessable();
+    $this->postJson('/api/v1/static-pages/about-us/sections', stpTextPayload(['type' => 'bogus']))->assertUnprocessable();
+    $this->postJson('/api/v1/static-pages/about-us/sections', stpTextPayload(['remove_media' => 1]))->assertUnprocessable();
 });
 
 it('creates an image section with media and requires media for media types', function () {
-    spAdmin([P::CREATE_STATIC_SECTIONS]);
-    spPage();
+    stpAdmin([P::CREATE_STATIC_SECTIONS]);
+    stpPage();
 
     $r = $this->post('/api/v1/static-pages/about-us/sections', [
         'type' => 'image',
@@ -143,16 +143,16 @@ it('creates an image section with media and requires media for media types', fun
 
     $this->postJson('/api/v1/static-pages/about-us/sections', ['type' => 'video', 'title' => ['en' => 'V']])
         ->assertUnprocessable()->assertJsonValidationErrors('media');
-    $this->postJson('/api/v1/static-pages/about-us/sections', spTextPayload(['media' => 'x']))
+    $this->postJson('/api/v1/static-pages/about-us/sections', stpTextPayload(['media' => 'x']))
         ->assertUnprocessable()->assertJsonValidationErrors('media');
 });
 
 it('updates a section, 404s one owned by another page and removes media', function () {
-    spAdmin([P::UPDATE_STATIC_SECTIONS]);
-    $page = spPage();
-    $other = spPage('privacy-policy');
-    $s = spSection($page);
-    $foreign = spSection($other);
+    stpAdmin([P::UPDATE_STATIC_SECTIONS]);
+    $page = stpPage();
+    $other = stpPage('privacy-policy');
+    $s = stpSection($page);
+    $foreign = stpSection($other);
 
     $this->putJson("/api/v1/static-pages/about-us/sections/{$s->id}", ['title' => ['en' => 'Changed'], 'is_active' => 'false'])
         ->assertOk()->assertJsonPath('data.is_active', false);
@@ -162,11 +162,11 @@ it('updates a section, 404s one owned by another page and removes media', functi
 });
 
 it('deletes a section only through its own page', function () {
-    spAdmin([P::DELETE_STATIC_SECTIONS]);
-    $page = spPage();
-    $other = spPage('privacy-policy');
-    $s = spSection($page);
-    $foreign = spSection($other);
+    stpAdmin([P::DELETE_STATIC_SECTIONS]);
+    $page = stpPage();
+    $other = stpPage('privacy-policy');
+    $s = stpSection($page);
+    $foreign = stpSection($other);
 
     $this->deleteJson("/api/v1/static-pages/about-us/sections/{$foreign->id}")->assertNotFound();
     $this->deleteJson("/api/v1/static-pages/about-us/sections/{$s->id}")->assertOk();
@@ -174,12 +174,12 @@ it('deletes a section only through its own page', function () {
 });
 
 it('reorders only sections of the page', function () {
-    spAdmin([P::UPDATE_STATIC_SECTIONS]);
-    $page = spPage();
-    $other = spPage('privacy-policy');
-    $a = spSection($page);
-    $b = spSection($page);
-    $foreign = spSection($other);
+    stpAdmin([P::UPDATE_STATIC_SECTIONS]);
+    $page = stpPage();
+    $other = stpPage('privacy-policy');
+    $a = stpSection($page);
+    $b = stpSection($page);
+    $foreign = stpSection($other);
 
     $this->patchJson('/api/v1/static-pages/about-us/sections/reorder', ['sections' => [$b->id, $a->id]])->assertOk();
     expect($page->staticSections()->pluck('id')->all())->toBe([$b->id, $a->id]);
@@ -189,16 +189,16 @@ it('reorders only sections of the page', function () {
 });
 
 it('serves only active pages and sections on the storefront and flushes on change', function () {
-    $page = spPage();
-    spPage('privacy-policy', ['is_active' => false]);
-    spSection($page);
-    spSection($page, ['is_active' => false]);
+    $page = stpPage();
+    stpPage('privacy-policy', ['is_active' => false]);
+    stpSection($page);
+    stpSection($page, ['is_active' => false]);
 
     $list = $this->getJson('/api/v1/general/static-pages')->assertOk();
     expect($list->json('data'))->toHaveCount(1)->and($list->json('data.0.sections'))->toHaveCount(1);
     $this->getJson('/api/v1/general/static-pages/about-us')->assertOk()->assertJsonCount(1, 'data.sections');
     $this->getJson('/api/v1/general/static-pages/privacy-policy')->assertNotFound();
 
-    spSection($page);
+    stpSection($page);
     $this->getJson('/api/v1/general/static-pages/about-us')->assertJsonCount(2, 'data.sections');
 });
