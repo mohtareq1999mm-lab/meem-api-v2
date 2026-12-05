@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
+use Modules\Warehouse\Http\Controllers\BarcodeScanController;
 use Modules\Warehouse\Http\Controllers\LocationController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
 
@@ -37,4 +38,12 @@ Route::prefix('v1/admin/locations')->middleware(['api', 'auth:sanctum', 'throttl
     Route::post('{id}/deactivate', [LocationController::class, 'deactivate'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_DEACTIVATE)->name('api.admin.locations.deactivate');
     Route::delete('{id}', [LocationController::class, 'destroy'])->whereNumber('id')->middleware('permission:'.Permission::LOCATIONS_DELETE)->name('api.admin.locations.destroy');
     Route::delete('{location}/products', [LocationController::class, 'emptyProducts'])->whereNumber('location')->middleware('permission:'.Permission::LOCATIONS_EMPTY_PRODUCTS)->name('api.admin.locations.products.destroy');
+});
+
+/*
+ * B9b barcode scan: legacy Routes.php 609-613 (GET and POST, same gate and names).
+ */
+Route::prefix('v1/admin/barcode')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::post('scan', [BarcodeScanController::class, 'scan'])->middleware('permission:'.Permission::BARCODE_SCAN)->name('api.admin.barcode.scan');
+    Route::get('scan', [BarcodeScanController::class, 'scan'])->middleware('permission:'.Permission::BARCODE_SCAN)->name('api.admin.barcode.scan.get');
 });
