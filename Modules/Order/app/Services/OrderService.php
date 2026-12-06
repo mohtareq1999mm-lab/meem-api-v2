@@ -15,9 +15,12 @@ use App\Models\Settings;
 use App\Services\Pricing\ProductPricingService;
 use App\Services\Shipping\ShippingQuoteService;
 use App\Services\Tax\TaxCalculator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Marketing\Models\Coupon;
 use Modules\Marketing\Services\Coupon\CouponCalculator;
+use Modules\Marketing\Services\Coupon\CouponOrchestrator;
 use Modules\Marketing\Services\PromotionService;
 use Modules\Order\Models\Cart;
 use Modules\Order\Models\Order;
@@ -106,6 +109,58 @@ class OrderService
         }
 
         return CouponCalculator::calculate($coupon, (float) $totalPrice);
+    }
+
+    public function calcInvoicePrice($request)
+    {
+        try {
+            return DB::transaction(function () use ($request) {
+                $cart = $this->getCartUser();
+                if (! $cart) {
+                    throw new \InvalidArgumentException(__('checkout.cart_not_found'));
+                }
+                if ($cart->items->isEmpty()) {
+                    throw new \InvalidArgumentException(__('checkout.cart_empty'));
+                }
+                if ($cart->coupon) {
+                    // AREA_IN saved-address remediation: coupon evaluation
+                    // uses the user's saved addresses; the preview request
+                    // delivery area (shipping only) is never coupon input.
+                    $validation = CouponOrchestrator::validateByCode($cart->coupon, $request->user(), $cart->items);
+                    if (! $validation['valid']) {
+                        $cart->update(['coupon' => null]);
+                    }
+                }
+                $checkoutTotals = $this->calculateCheckoutTotals(
+                    $cart,
+                    (int) $request->input('selected_promotion_id') ?: null,
+                    (int) $request->input('selected_gift_product_id') ?: null,
+                    ShippingMethod::SCHEDULED,
+                );
+
+                // Preview uses the same quote authority and coupon waiver as
+                // order creation; the waiver keeps the quoted shipping at zero.
+                $shippingPrice = $this->shippingQuoteService->quoteForCart(
+                    $cart,
+                    (int) $request->input('governorate_id') ?: null,
+                    $checkoutTotals->couponDiscountType,
+                )['shipping_amount'];
+
+                // Preview totals include the authoritative tax breakdown.
+                $checkoutTotals = $this->withTaxes($checkoutTotals, $cart, $shippingPrice);
+
+                $finalTotal = round(
+                    (float) $checkoutTotals->finalTotal + $checkoutTotals->totalTaxAmount() + $shippingPrice,
+                    2
+                );
+                $cart->update(['total_price' => $finalTotal]);
+
+                return $cart->total_price;
+            });
+        } catch (\Exception $e) {
+            report($e);
+            throw new \InvalidArgumentException($e->getMessage(), 0, $e);
+        }
     }
 
     public function calculateCheckoutTotals(Cart $cart, ?int $selectedPromotionId, ?int $selectedGiftProductId = null, ?string $shippingMethod = null): CheckoutTotals
