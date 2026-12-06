@@ -360,3 +360,10 @@ parameters:
         -
             identifier: nullsafe.neverNull
             path: app/Services/Payment/PaymentCompletionService.php
+
+        # Parity port of the Tap adapter (B8i6c2): sanitizeArray() keeps the legacy ?array return type
+        # although it always returns an array. Behaviour pinned by tests/Feature/Payment/TapGatewayTest.php
+        # (docs/specs/remaining/tickets/B8i6c2-tap.md).
+        -
+            identifier: return.unusedType
+            path: app/Services/Gateway/TapGateway.php
