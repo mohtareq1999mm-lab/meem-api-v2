@@ -72,6 +72,14 @@ class AdminInvoiceResource extends JsonResource
                 'new_status' => $entry->new_status,
                 'created_at' => $entry->created_at?->toIso8601String(),
             ])->all()),
+            'credit_notes_summary' => $this->when($this->relationLoaded('creditNotes'), fn () => [
+                'count' => $this->creditNotes->count(),
+                'total_amount' => $this->roundMoney($this->creditNotes->sum('amount')),
+            ]),
+            'debit_notes_summary' => $this->when($this->relationLoaded('debitNotes'), fn () => [
+                'count' => $this->debitNotes->count(),
+                'total_amount' => $this->roundMoney($this->debitNotes->sum('amount')),
+            ]),
         ];
     }
 
