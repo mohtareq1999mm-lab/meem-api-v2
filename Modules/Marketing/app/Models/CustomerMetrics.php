@@ -2,6 +2,7 @@
 
 namespace Modules\Marketing\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Users\Models\User;
@@ -12,10 +13,10 @@ use Modules\Users\Models\User;
  * @property int $user_id
  * @property int $completed_orders
  * @property string $total_qualifying_order_value
- * @property \Carbon\Carbon|null $first_order_at
- * @property \Carbon\Carbon|null $last_order_at
+ * @property Carbon|null $first_order_at
+ * @property Carbon|null $last_order_at
  * @property int $coupons_used
- * @property \Carbon\Carbon|null $computed_at
+ * @property Carbon|null $computed_at
  */
 class CustomerMetrics extends Model
 {
