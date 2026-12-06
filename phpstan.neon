@@ -367,3 +367,13 @@ parameters:
         -
             identifier: return.unusedType
             path: app/Services/Gateway/TapGateway.php
+
+        # Parity port of the Stripe adapter (B8i6c3): the legacy is_object()/method_exists()/is_array()
+        # guards around SDK return values are kept verbatim as defensive checks. Behaviour pinned by
+        # tests/Feature/Payment/StripeGatewayTest.php (docs/specs/remaining/tickets/B8i6c3-stripe.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - function.impossibleType
+                - return.unusedType
+            path: app/Services/Gateway/StripeGateway.php
