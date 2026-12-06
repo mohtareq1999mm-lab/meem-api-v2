@@ -21,6 +21,7 @@ use Laravel\Sanctum\HasApiTokens;
 // DISABLED: Notifiable trait causes SMTP connection attempts
 // use Illuminate\Notifications\Notifiable;
 use Modules\Order\Models\Cart;
+use Modules\Order\Models\Order;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\OneTimePasswords\Models\Concerns\HasOneTimePasswords;
@@ -175,6 +176,17 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function cart(): HasOne
     {
         return $this->hasOne(Cart::class);
+    }
+
+    /**
+     * Legacy User::orders() (packages/marvel/src/Database/Models/User.php lines 176-179). The dashboard
+     * customer analytics count and filter customers by their completed orders through this relation.
+     *
+     * @return HasMany<Order, $this>
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'user_id');
     }
 
     /**

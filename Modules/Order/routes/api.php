@@ -10,6 +10,7 @@ use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
 use Modules\Order\Http\Controllers\CheckoutCallbackController;
 use Modules\Order\Http\Controllers\CheckoutController;
+use Modules\Order\Http\Controllers\DashboardController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
 use Modules\Order\Http\Controllers\Guest\GuestCartController;
@@ -200,6 +201,27 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
     Route::post('checkout', [GuestCheckoutController::class, 'checkout'])
         ->middleware(GuestSurface::CHECKOUT->middleware())
         ->name('api.guest.checkout');
+});
+
+// B7a dashboard (legacy packages/marvel/src/Rest/Routes.php lines 429-445): 16 read-only dashboard
+// endpoints, authenticated, analytics-throttled, gated on view-analytics.
+Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'throttle:analytics', 'permission:'.Permission::VIEW_ANALYTICS, 'lang'])->group(function () {
+    Route::get('dashboard/overview', [DashboardController::class, 'overview']);
+    Route::get('dashboard/revenue', [DashboardController::class, 'revenue']);
+    Route::get('dashboard/order-stats', [DashboardController::class, 'orderStats']);
+    Route::get('dashboard/recent-orders', [DashboardController::class, 'recentOrders']);
+    Route::get('dashboard/top-products', [DashboardController::class, 'topProducts']);
+    Route::get('dashboard/category-stats', [DashboardController::class, 'categoryStats']);
+    Route::get('dashboard/low-stock', [DashboardController::class, 'lowStock']);
+    Route::get('dashboard/sales', [DashboardController::class, 'salesAnalytics']);
+    Route::get('dashboard/customers', [DashboardController::class, 'customerAnalytics']);
+    Route::get('dashboard/products', [DashboardController::class, 'productAnalytics']);
+    Route::get('dashboard/orders', [DashboardController::class, 'orderAnalytics']);
+    Route::get('dashboard/categories', [DashboardController::class, 'categoryAnalytics']);
+    Route::get('dashboard/coupons', [DashboardController::class, 'couponAnalytics']);
+    Route::get('dashboard/cart', [DashboardController::class, 'cartAnalytics']);
+    Route::get('dashboard/finance', [DashboardController::class, 'financeAnalytics']);
+    Route::get('dashboard/reconciliation', [DashboardController::class, 'reconciliation']);
 });
 
 // B8i6f payment callbacks (legacy routes/api.php lines 146-147): the gateway's customer redirect.

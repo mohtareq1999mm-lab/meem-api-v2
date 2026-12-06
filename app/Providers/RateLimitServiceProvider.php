@@ -77,6 +77,17 @@ class RateLimitServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by((string) $request->ip());
         });
 
+        // B7a: legacy AppServiceProvider documented this budget (60/minute per user, IP fallback) but left the
+        // definition commented out, so `throttle:analytics` resolved to nothing. Registered here so the
+        // dashboard endpoints actually throttle; the JSON 429 body matches the legacy commented definition.
+        RateLimiter::for('analytics', function (Request $request) {
+            return Limit::perMinute(60)
+                ->by((string) ($request->user()?->id ?: $request->ip()))
+                ->response(function (Request $request, array $headers) {
+                    return response()->json(['success' => false, 'message' => __('message.too_many_requests'), 'data' => null], 429, $headers);
+                });
+        });
+
         RateLimiter::for('payment-webhook', function (Request $request) {
             return Limit::perMinute(20)->by((string) $request->ip());
         });
