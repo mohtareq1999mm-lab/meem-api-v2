@@ -162,7 +162,12 @@ it('persists only the enabled/display_name/sort_order allowlist', function () {
 
     $stored = Settings::query()->firstOrFail()->options['payment_gateways']['payfake'];
 
-    expect($stored)->toBe(['enabled' => false, 'display_name' => 'Fake Pay', 'sort_order' => 9])
+    // Key order inside the JSON column is storage-dependent, so the allowlist is asserted key by key.
+    expect($stored)->toHaveCount(3)
+        ->and($stored['enabled'])->toBeFalse()
+        ->and($stored['display_name'])->toBe('Fake Pay')
+        ->and($stored['sort_order'])->toBe(9)
+        ->and($stored)->not->toHaveKey('api_key')
         ->and($settings->definition('payfake')['api_key'])->toBe('env-key')
         ->and($settings->definition('payfake')['supported_currencies'])->toBe(['KWD', 'USD']);
 
