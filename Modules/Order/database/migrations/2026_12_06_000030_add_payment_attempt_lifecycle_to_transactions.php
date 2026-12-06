@@ -35,6 +35,15 @@ return new class extends Migration
             });
         }
 
+        // Legacy parity (2026_09_02_000001): invoice_id carries the PROVIDER reference for online
+        // payments and is NULL for COD/cashier, so it is a string, not an invoice FK. The v2 order
+        // tables created it as an integer; adoption writes provider ids into it.
+        if (Schema::hasColumn('transactions', 'invoice_id')) {
+            Schema::table('transactions', function (Blueprint $table) {
+                $table->string('invoice_id', 255)->nullable()->change();
+            });
+        }
+
         // user_id is already nullable in the v2 transactions table (guest attempts), so legacy's
         // nullable-change is a no-op here and is not repeated.
     }

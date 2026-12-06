@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  *
  * @property int $id
  * @property string|null $uuid
- * @property int|null $invoice_id
+ * @property string|null $invoice_id
  * @property int|null $user_id
  * @property string $payment_method
  * @property string $status

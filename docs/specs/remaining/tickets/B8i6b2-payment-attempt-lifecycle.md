@@ -39,7 +39,12 @@ completed order is a no-op — never a second paid transaction.
 
 The v2 order tables never carried the attempt columns, so the legacy migration is ported verbatim:
 `attempt_state` (20), `dispatch_reference` (64, unique), `capture_state` (20),
-`capture_attempted_at` plus the `txn_order_status_idx` index. `transactions.user_id` is already
+`capture_attempted_at` plus the `txn_order_status_idx` index.
+
+One extra column correction, taken from legacy `2026_09_02_000001`: `transactions.invoice_id` carries
+the **provider reference** for online payments (a string) and is NULL for COD/cashier, so the v2 order
+tables' integer column is changed to a nullable string. Adoption writes provider ids into that slot, and
+nothing in the v2 invoice module reads it, so no foreign-key behaviour is lost. `transactions.user_id` is already
 nullable in v2 (guest attempts), so legacy's nullable-change is a no-op and is not repeated.
 `Transaction` gains the four columns in `$fillable`, a `capture_attempted_at` datetime cast and the
 matching `@property` entries.
@@ -58,6 +63,8 @@ reason checkout still answers 501.
 2. Inline FQNs from legacy are imported (Schema, Str, Throwable, RuntimeException,
    ReadonlyPaymentProbeContract, PaymentGatewayFactory); behaviour is unchanged.
 3. The legacy migration's `user_id` nullable-change is skipped because v2 already has it.
+4. `transactions.invoice_id` is widened to a nullable string (legacy `2026_09_02_000001`); v2 had created
+   it as an integer with no foreign key.
 
 ## Still open in B8i6
 
