@@ -2,6 +2,8 @@
 
 namespace Modules\Order\Providers;
 
+use Modules\Order\Services\NullOrderTransitionConsequences;
+use Modules\Order\Services\OrderTransitionConsequences;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class OrderServiceProvider extends ModuleServiceProvider
@@ -24,4 +26,13 @@ class OrderServiceProvider extends ModuleServiceProvider
     protected array $providers = [
         RouteServiceProvider::class,
     ];
+
+    public function register(): void
+    {
+        parent::register();
+
+        // The transition executor's domain consequences. No-op until the invoice, inventory, coupon,
+        // fulfillment and metrics domains are ported; each of those tickets swaps in its own binding.
+        $this->app->bind(OrderTransitionConsequences::class, NullOrderTransitionConsequences::class);
+    }
 }

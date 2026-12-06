@@ -623,4 +623,26 @@ class OrderFlowService
             );
         }
     }
+
+    /**
+     * History provenance for a transition: which flow the order is on and the codes it moved between.
+     * Empty when the order has no flow (legacy parity).
+     *
+     * @return array<string, mixed>
+     */
+    public function flowMetadata(?Order $order, string $from, string $to): array
+    {
+        if (! self::orderFlowColumnsAvailable() || ! $order || ! $order->flow_id) {
+            return [];
+        }
+
+        $flow = OrderFlow::query()->find($order->flow_id);
+
+        return [
+            'flow_id' => $order->flow_id,
+            'flow_code' => $flow?->code,
+            'from_code' => $from,
+            'to_code' => $to,
+        ];
+    }
 }

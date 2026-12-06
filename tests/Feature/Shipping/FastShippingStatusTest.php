@@ -7,6 +7,7 @@
 
 use App\Models\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
@@ -14,6 +15,11 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     // getStatus() reads a cached settings snapshot; a stale one would leak between cases.
     Cache::flush();
+
+    // The availability window is compared against the wall clock, so a 00:00-23:59 window used to flip to
+    // unavailable during the last minute of the day (and any other window is only true for part of the
+    // day). Pin the clock at noon so the probe is deterministic.
+    $this->travelTo(Carbon::parse('2026-06-15 12:00:00'));
 });
 
 function fsStatusSettings(array $options): Settings
