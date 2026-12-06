@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  * @property float|null $amount
  * @property string $currency
  * @property string|null $gateway_transaction_id
+ * @property string|null $idempotency_key
  * @property array<string, mixed>|null $gateway_response
  * @property string|null $error_message
  * @property string|null $qr_code_url
@@ -53,6 +54,7 @@ class Transaction extends Model
         'amount',
         'currency',
         'gateway_transaction_id',
+        'idempotency_key',
         'gateway_response',
         'error_message',
         'qr_code_url',
