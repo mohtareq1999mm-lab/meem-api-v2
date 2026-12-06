@@ -96,7 +96,7 @@ class DashboardService
                 'July', 'August', 'September', 'October', 'November', 'December',
             ];
 
-            $salesByMonth = Order::select(
+            $salesByMonth = Order::withoutGlobalScope('order')->select(
                 DB::raw('SUM('.self::BASE_REVENUE_RAW.') as total'),
                 DB::raw($this->dateFormat('%c').' as month_num')
             )
@@ -128,7 +128,7 @@ class DashboardService
     {
         return Cache::remember('dashboard_order_stats', 300, function () {
             $countByDays = function (int $days): array {
-                $results = Order::select('status', DB::raw('count(*) as order_count'))
+                $results = Order::withoutGlobalScope('order')->select('status', DB::raw('count(*) as order_count'))
                     ->whereDate('created_at', '>', Carbon::now()->subDays($days))
                     ->groupBy('status')
                     ->pluck('order_count', 'status');
@@ -303,7 +303,7 @@ class DashboardService
                 return ['method' => $method, 'total' => round((float) $total, 2)];
             })->values();
 
-            $revenueByFulfillment = Order::where('status', 'completed')
+            $revenueByFulfillment = Order::withoutGlobalScope('order')->where('status', 'completed')
                 ->select('fulfillment_type', DB::raw('SUM(COALESCE(converted_total_price, total_price)) as total'))
                 ->groupBy('fulfillment_type')
                 ->pluck('total', 'fulfillment_type');
@@ -519,7 +519,7 @@ class DashboardService
         return Cache::remember('dashboard_order_analytics', 300, function () {
             $now = Carbon::now();
 
-            $timelineDaily = Order::select(
+            $timelineDaily = Order::withoutGlobalScope('order')->select(
                 DB::raw('DATE(created_at) as date'),
                 DB::raw('COUNT(*) as count'),
                 DB::raw('SUM(COALESCE(converted_total_price, total_price)) as revenue')
@@ -534,7 +534,7 @@ class DashboardService
                     'revenue' => round((float) $r->revenue, 2),
                 ]);
 
-            $timelineWeekly = Order::select(
+            $timelineWeekly = Order::withoutGlobalScope('order')->select(
                 DB::raw($this->dateFormat('%Y-%u').' as week'),
                 DB::raw('COUNT(*) as count'),
                 DB::raw('SUM(COALESCE(converted_total_price, total_price)) as revenue')
@@ -549,7 +549,7 @@ class DashboardService
                     'revenue' => round((float) $r->revenue, 2),
                 ]);
 
-            $timelineMonthly = Order::select(
+            $timelineMonthly = Order::withoutGlobalScope('order')->select(
                 DB::raw($this->dateFormat('%Y-%m').' as month'),
                 DB::raw('COUNT(*) as count'),
                 DB::raw('SUM(COALESCE(converted_total_price, total_price)) as revenue')
@@ -832,7 +832,7 @@ class DashboardService
             // Per-currency discount split (order/transaction currency): the
             // total_discount scalar adds coupon + promotion discounts that are
             // each denominated in their order's currency_code.
-            $discountByCurrency = Order::where('status', 'completed')
+            $discountByCurrency = Order::withoutGlobalScope('order')->where('status', 'completed')
                 ->selectRaw("COALESCE(currency_code, 'UNKNOWN') as currency, SUM(COALESCE(coupon_discount, 0) + COALESCE(promotion_discount, 0)) as total")
                 ->groupBy('currency')
                 ->orderBy('currency')
@@ -843,7 +843,7 @@ class DashboardService
             // Per-base-era shipping split: each row is converted with its own
             // STORED currency_rate (never today's rate); buckets keep eras
             // separate so the scalar is not mistaken for single-unit truth.
-            $shippingByBase = Order::where('status', 'completed')
+            $shippingByBase = Order::withoutGlobalScope('order')->where('status', 'completed')
                 ->selectRaw("COALESCE(base_currency_code, 'UNKNOWN') as base_currency_code, COALESCE(SUM((COALESCE(shipping_price, 0) + COALESCE(fast_shipping_fee, 0)) * COALESCE(currency_rate, 1)), 0) as total")
                 ->groupBy('base_currency_code')
                 ->orderBy('base_currency_code')
@@ -861,7 +861,7 @@ class DashboardService
             // covers (orphan/pending/trashed refunds stay visible ONLY in
             // refund_by_currency and are never netted). NULL currency →
             // UNKNOWN on both sides; UNKNOWN buckets are never authoritative.
-            $grossByTxn = Order::where('status', 'completed')
+            $grossByTxn = Order::withoutGlobalScope('order')->where('status', 'completed')
                 ->selectRaw("COALESCE(currency_code, 'UNKNOWN') as currency, SUM(total_price) as total")
                 ->groupBy('currency')
                 ->orderBy('currency')
@@ -1113,7 +1113,7 @@ class DashboardService
      */
     private function revenueByCurrency($orderQuery): array
     {
-        return (clone $orderQuery)
+        return (clone $orderQuery)->withoutGlobalScope('order')
             // LEGACY LABEL (compat): NULL txn currency lands in 'BASE' here.
             // All newer maps use 'UNKNOWN'; this key is preserved unchanged
             // so existing consumers of revenue_by_currency keep working.
@@ -1133,7 +1133,7 @@ class DashboardService
      */
     private function revenueByBaseCurrency($orderQuery): array
     {
-        return (clone $orderQuery)
+        return (clone $orderQuery)->withoutGlobalScope('order')
             ->selectRaw("COALESCE(base_currency_code, 'UNKNOWN') as base_currency_code, SUM(".self::BASE_REVENUE_RAW.') as total')
             ->groupBy('base_currency_code')
             ->orderBy('base_currency_code')

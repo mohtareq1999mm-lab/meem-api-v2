@@ -55,6 +55,12 @@ category-stats,low-stock,sales,customers,products,orders,categories,coupons,cart
   `Modules\Order\Models\Transaction`, `Modules\Users\Models\User`, `Modules\Order\Models\PaymentReconciliationResult`
   and `Modules\Currency\Services\CurrencyService::getBaseCode()`.
 - **D3** — the analytics rate limiter is now registered (see above).
+- **D5** — legacy ran MySQL with `'strict' => false`, which disables ONLY_FULL_GROUP_BY. v2 keeps strict mode
+  (CI is MySQL 8.4 strict), and `Modules\Order\Models\Order` carries a default `order` global scope
+  (`orderBy('created_at', 'desc')`), so every grouped/aggregate Order query in the service clears that scope with
+  `withoutGlobalScope('order')` — otherwise MySQL rejects `ORDER BY created_at` in a grouped statement. Ordering is
+  irrelevant to these aggregates and each query keeps its own explicit `orderBy`, so the payloads are unchanged.
+  CI caught this; the local sqlite run tolerated the stale ordering.
 - **D4** — `dateFormat()` stays MySQL-only. Local sqlite runs cannot execute `DATE_FORMAT`/`YEARWEEK`; the tests
   skip the three date-bucketed endpoints off MySQL and CI (MySQL 8.4) covers them.
 
