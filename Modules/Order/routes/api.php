@@ -2,6 +2,8 @@
 
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
+use Modules\Order\Http\Controllers\Admin\AdminShipmentController;
+use Modules\Order\Http\Controllers\Admin\OrderCancellationController;
 use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
@@ -10,6 +12,7 @@ use Modules\Order\Http\Controllers\OrderFlowController;
 use Modules\Order\Http\Controllers\OrderStatusBatchController;
 use Modules\Order\Http\Controllers\OrderStatusCatalogController;
 use Modules\Order\Http\Controllers\OrderStatusOptionsController;
+use Modules\Order\Http\Controllers\ShipmentController;
 
 /*
  * B8a cart: legacy packages/marvel/src/Rest/Routes.php lines 418-427 (verbatim URLs, middleware and verbs).
@@ -67,6 +70,37 @@ Route::prefix('v1/admin/orders')->middleware(['api', 'auth:sanctum', 'throttle:a
         ->whereNumber('id')
         ->middleware('permission:'.Permission::UPDATE_ORDER_STATUS)
         ->name('api.admin.orders.status');
+
+    /*
+     * B8g: legacy admin order shipment compatibility shims (legacy packages/marvel/src/Rest/Routes.php
+     * 534-535) and during-fulfillment cancellation (539). Same URLs, verbs, gates and names.
+     */
+    Route::get('{orderId}/shipment', [AdminShipmentController::class, 'show'])
+        ->whereNumber('orderId')
+        ->middleware('permission:'.Permission::ORDERS_SHIPMENT_SHOW)
+        ->name('api.admin.orders.shipment.show');
+    Route::post('{orderId}/shipment/update-status', [AdminShipmentController::class, 'updateStatus'])
+        ->whereNumber('orderId')
+        ->middleware('permission:'.Permission::ORDERS_SHIPMENT_UPDATE_STATUS)
+        ->name('api.admin.orders.shipment.update-status');
+    Route::post('{orderId}/cancel', [OrderCancellationController::class, 'cancel'])
+        ->whereNumber('orderId')
+        ->middleware('permission:'.Permission::ORDER_CANCEL_DURING_FULFILLMENT)
+        ->name('api.admin.orders.cancel');
+});
+
+/*
+ * B8g legacy shipment compatibility shims (legacy packages/marvel/src/Rest/Routes.php 491-497): same URLs,
+ * verbs and whereUuid/whereNumber constraints. The legacy controller-constructor permission middleware is
+ * registered per route here — same effective gate.
+ */
+Route::prefix('v1/shipments')->middleware(['auth:sanctum', 'lang'])->group(function () {
+    Route::get('/', [ShipmentController::class, 'index'])->middleware('permission:'.Permission::VIEW_SHIPMENTS);
+    Route::get('uuid/{uuid}', [ShipmentController::class, 'showByUuid'])->whereUuid('uuid')->middleware('permission:'.Permission::VIEW_SHIPMENT);
+    Route::get('{id}', [ShipmentController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::VIEW_SHIPMENT);
+    Route::post('/', [ShipmentController::class, 'store'])->middleware('permission:'.Permission::CREATE_SHIPMENT);
+    Route::put('{id}/status', [ShipmentController::class, 'updateStatus'])->whereNumber('id')->middleware('permission:'.Permission::UPDATE_SHIPMENT);
+    Route::put('{id}', [ShipmentController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::UPDATE_SHIPMENT);
 });
 
 /*
