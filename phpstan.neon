@@ -321,6 +321,15 @@ parameters:
         -
             identifier: property.notFound
             path: Modules/Marketing/app/Services/Coupon/Eligibility/EligibilityEngine.php
+        # Parity port of the legacy coupon orchestrator (B8i3b2): it keeps the legacy `method_exists($coupon,
+        # 'targeting')` probe and the nullsafe `?->mode` read next to `??` line for line. Behaviour is pinned by
+        # tests/Feature/Marketing/CouponOrchestratorTest.php (docs/specs/remaining/tickets/B8i3b2-coupon-orchestrator.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - nullsafe.neverNull
+            path: Modules/Marketing/app/Services/Coupon/CouponOrchestrator.php
+
 
 
 
