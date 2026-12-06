@@ -291,4 +291,17 @@ parameters:
                 - property.notFound
                 - property.onlyWritten
             path: Modules/Order/app/Services/OrderCreationService.php
+        # Parity port of the legacy checkout calculation surface (B8i2c): OrderService keeps the legacy
+        # float rate-group keys, the nullsafe Settings read and the magic Product tax columns line for line.
+        # The private helpers belong to the checkout doors (calcInvoicePrice/addItemsInOrder) that land with
+        # their coupon and inventory collaborators in B8i2d/B8i3/B8i4. Behaviour is pinned by
+        # tests/Feature/Order/OrderServiceTotalsTest.php (docs/specs/remaining/tickets/B8i2c-checkout-tax-authority.md).
+        -
+            identifiers:
+                - method.unused
+                - offsetAccess.invalidOffset
+                - nullsafe.neverNull
+                - property.notFound
+            path: Modules/Order/app/Services/OrderService.php
+
 
