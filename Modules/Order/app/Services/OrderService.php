@@ -108,6 +108,41 @@ class OrderService
         return CouponCalculator::calculate($coupon, (float) $totalPrice);
     }
 
+    public function calculateCheckoutTotals(Cart $cart, ?int $selectedPromotionId, ?int $selectedGiftProductId = null, ?string $shippingMethod = null): CheckoutTotals
+    {
+        $promotionTotals = $this->promotionService->applySelectedPromotion($cart, $selectedPromotionId, $selectedGiftProductId, $shippingMethod);
+        $priceAfterPromotion = $promotionTotals->finalTotal;
+        $couponResult = $this->calculatePriceByCoupon($cart, $priceAfterPromotion);
+        $finalTotal = round(max(0, (float) $couponResult['finalPrice']), 2);
+
+        $coupon = null;
+        $couponDiscountMaxAmount = null;
+        if ($cart->coupon) {
+            // CP-09: canonical lookup (case-insensitive, trimmed).
+            $couponModel = Coupon::valid()->byCode($cart->coupon)->first();
+            if ($couponModel) {
+                $coupon = $couponModel->code;
+                $couponDiscountMaxAmount = $couponModel->max_discount_amount;
+            }
+        }
+
+        // FINANCIAL INVARIANT FIX: Use actual discount amount from CouponCalculator
+        // instead of residual calculation to ensure precision
+        $couponDiscount = round((float) ($couponResult['discountAmount'] ?? 0), 2);
+
+        return new CheckoutTotals(
+            subtotal: $promotionTotals->subtotal,
+            promotionDiscount: $promotionTotals->promotionDiscount,
+            couponDiscount: $couponDiscount,
+            finalTotal: $finalTotal,
+            promotion: $promotionTotals->promotion,
+            giftItems: $promotionTotals->giftItems,
+            coupon: $coupon,
+            couponDiscountType: $couponResult['discountType'],
+            couponDiscountMaxAmount: $couponDiscountMaxAmount,
+        );
+    }
+
     private function refreshCartItemPrices(Cart $cart): void
     {
         $pricingService = app(ProductPricingService::class);
