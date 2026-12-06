@@ -3,6 +3,7 @@
 // B8b: order-flow keys only. The rest of the legacy checkout catalogue lands with
 // the checkout ticket (B8b deviation 5).
 return [
+    'pay_at_cashier_requires_pickup' => 'When choosing pay at cashier, you should choose pickup fulfillment type.',
     'shipping_type_unsupported' => 'The selected shipping type is not supported.',
     'shipping_type_unavailable' => 'The selected shipping type is not available for this order.',
     'flow_ambiguous' => 'Multiple active flows exist for this shipping type. Select a flow explicitly.',
