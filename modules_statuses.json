@@ -13,5 +13,6 @@
     "Settings": true,
     "Notifications": true,
     "Warehouse": true,
-    "Order": true
+    "Order": true,
+    "Invoice": true
 }

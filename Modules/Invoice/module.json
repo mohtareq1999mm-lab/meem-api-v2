@@ -1,0 +1,11 @@
+{
+    "name": "Invoice",
+    "alias": "invoice",
+    "description": "Invoice parity port module (invoices, numbering, snapshots, timeline)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Invoice\\Providers\\InvoiceServiceProvider"
+    ],
+    "files": []
+}
