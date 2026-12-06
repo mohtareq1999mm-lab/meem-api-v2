@@ -9,6 +9,15 @@ use Modules\Currency\Enums\RateMode;
 use Modules\Currency\Services\CurrencyService;
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property int $id
+ * @property string $code
+ * @property mixed $name
+ * @property string $symbol
+ * @property int $decimal_places
+ * @property bool $status
+ * @property bool $is_default
+ */
 class Currency extends Model
 {
     use HasTranslations, SoftDeletes;

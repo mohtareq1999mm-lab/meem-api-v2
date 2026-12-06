@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property int $id
  * @property string $store_name
+ * @property string|null $address
+ * @property string|null $phone
+ * @property string|null $email
+ * @property string|null $latitude
+ * @property string|null $longitude
+ * @property array<string, mixed>|null $working_hours
+ * @property int|null $display_order
  * @property bool $is_default
  * @property bool $status
  */
