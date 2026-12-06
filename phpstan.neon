@@ -330,7 +330,18 @@ parameters:
                 - nullsafe.neverNull
             path: Modules/Marketing/app/Services/Coupon/CouponOrchestrator.php
 
-
-
-
+        # Parity port of the legacy gateway resolution layer (B8i6b): GatewaySettingsService and
+        # PaymentGatewayRegistry keep the legacy defensive is_array()/method_exists() guards and the `??`
+        # reads on values the same method just assembled. Behaviour is pinned by
+        # tests/Feature/Payment/GatewayResolutionTest.php
+        # (docs/specs/remaining/tickets/B8i6b1-gateway-resolution.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - nullCoalesce.offset
+                - identical.alwaysFalse
+            path: app/Services/Payment/GatewaySettingsService.php
+        -
+            identifier: function.alreadyNarrowedType
+            path: app/Services/Payment/PaymentGatewayRegistry.php
 
