@@ -2,6 +2,10 @@
 
 namespace Modules\Order\Http\Controllers;
 
+use App\Exceptions\UnsupportedGatewayException;
+use App\Services\Payment\CurrencyPrecision;
+use App\Services\Payment\PaymentCurrencyResolver;
+use App\Services\Payment\ZeroValueOrderCompletionService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +26,9 @@ use RuntimeException;
 // checkout (lines 203-272), markCodAsPaid (306-317), markCashierPaid (319-330) and
 // manualPaidReason (341-350). Routes: legacy routes/api.php lines 273-283.
 //
-// The online branch stops at the documented B8i6 seam: currency precision, zero-value
-// completion and PaymentCheckoutHandler::handleOnlinePayment all belong to the gateway stack.
+// The online branch (B8i6f) ports legacy lines 245-262 verbatim: round the total to the order
+// currency exponent, complete a zero-value order locally (D-05) and otherwise dispatch through
+// CheckoutPaymentHandler::handleOnlinePayment.
 class CheckoutController extends Controller
 {
     use ApiResponse;
@@ -32,6 +37,8 @@ class CheckoutController extends Controller
         private OrderService $orderService,
         private CartInventoryService $cartInventoryService,
         private CheckoutPaymentHandler $paymentCheckoutHandler,
+        private PaymentCurrencyResolver $currencyResolver,
+        private ZeroValueOrderCompletionService $zeroValueCompletion,
     ) {}
 
     public function eligiblePromotions(): JsonResponse
@@ -87,12 +94,20 @@ class CheckoutController extends Controller
         }
 
         if ($paymentMethod === 'online') {
-            // B8i6 seam: legacy rounds the total for the order currency, completes
-            // zero-value orders locally and otherwise dispatches the gateway through
-            // PaymentCheckoutHandler::handleOnlinePayment. None of that is ported yet,
-            // so an online checkout keeps the order it created and reports the gap
-            // instead of faking a payment session.
-            return $this->apiResponse(__('checkout.online_payment_pending'), 501, false);
+            // Round to the order currency exponent so 3dp totals (KWD/...) reach
+            // the gateway intact instead of being truncated to 2dp here.
+            $orderPrice = CurrencyPrecision::roundForCurrency(
+                (float) $order->total_price,
+                $this->currencyResolver->forOrder($order)
+            );
+            if ($orderPrice <= 0) {
+                // D-05: zero-value online orders complete WITHOUT the gateway.
+                // No invoice, no redirect, no provider call — a paid zero-amount
+                // transaction plus the canonical completed transition.
+                return $this->completeZeroValueOnlineOrder($request, $order, $gateway);
+            }
+
+            return $this->paymentCheckoutHandler->handleOnlinePayment($request, $order, $orderPrice, $gateway);
         }
 
         if ($paymentMethod === 'cod') {
@@ -104,6 +119,38 @@ class CheckoutController extends Controller
         }
 
         return $this->apiResponse(INVALID_PAYMENT_METHOD, 422, false);
+    }
+
+    /**
+     * D-05 zero-value policy: an online order totaling <= 0 completes
+     * locally. The gateway is never called (there is nothing to collect):
+     * its enabled/configured state is therefore irrelevant here (explicit
+     * gateway-bypass exemption — no invoice, no redirect, no provider call).
+     * The order currency must still be one the gateway claims to support, so
+     * a zero-value order cannot complete in a currency no provider would
+     * settle. Canonical completion runs through OrderTransitionService — the same
+     * path as manual mark-paid — so inventory, coupons, promotions, invoice,
+     * and the PaymentSucceeded lifecycle behave identically.
+     */
+    private function completeZeroValueOnlineOrder(Request $request, Order $order, string $gateway): JsonResponse
+    {
+        try {
+            $this->zeroValueCompletion->assertSupported($gateway, $order);
+        } catch (UnsupportedGatewayException $e) {
+            return $this->apiResponse(PAYMENT_GATEWAY_UNAVAILABLE, 422, false);
+        } catch (RuntimeException $e) {
+            return $this->apiResponse($e->getMessage(), 422, false);
+        }
+
+        try {
+            $this->zeroValueCompletion->complete($order, $gateway, $request->user()?->id);
+        } catch (RuntimeException $e) {
+            return $this->apiResponse($e->getMessage(), 422, false);
+        }
+
+        return $this->apiResponse(CHECKOUT_SUCCESSFUL, 200, true, [
+            'order_id' => $order->id,
+        ]);
     }
 
     public function markCodAsPaid(int $orderId, Request $request): JsonResponse

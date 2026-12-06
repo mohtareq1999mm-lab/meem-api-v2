@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Legacy config/app.php line 66: the customer-facing storefront origin the payment
+    // callbacks redirect to (success/failed pages).
+    'app_url_frontend' => env('APP_URL_FRONTEND', 'http://localhost'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
