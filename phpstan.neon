@@ -385,3 +385,16 @@ parameters:
         -
             identifier: classConstant.unused
             path: app/Services/Gateway/PayPalGateway.php
+
+        # Parity port of the Tabby adapter (B8i6c5): the legacy defensive guards are kept verbatim — the
+        # `$data instanceof GatewayResult` re-checks after a mixed return, the empty-array identity check and
+        # the nullsafe `?->created_at` on the order's user relation (Larastan cannot resolve the ported User
+        # timestamps). Behaviour pinned by tests/Feature/Payment/TabbyGatewayTest.php
+        # (docs/specs/remaining/tickets/B8i6c5-tabby.md).
+        -
+            identifiers:
+                - instanceof.alwaysTrue
+                - identical.alwaysTrue
+                - property.notFound
+                - nullsafe.neverNull
+            path: app/Services/Gateway/TabbyGateway.php
