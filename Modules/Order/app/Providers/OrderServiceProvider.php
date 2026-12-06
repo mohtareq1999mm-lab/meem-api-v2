@@ -2,7 +2,7 @@
 
 namespace Modules\Order\Providers;
 
-use Modules\Order\Services\NullOrderTransitionConsequences;
+use Modules\Order\Services\OrderDomainConsequences;
 use Modules\Order\Services\OrderTransitionConsequences;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -31,8 +31,10 @@ class OrderServiceProvider extends ModuleServiceProvider
     {
         parent::register();
 
-        // The transition executor's domain consequences. No-op until the invoice, inventory, coupon,
-        // fulfillment and metrics domains are ported; each of those tickets swaps in its own binding.
-        $this->app->bind(OrderTransitionConsequences::class, NullOrderTransitionConsequences::class);
+        // The transition executor's domain consequences: invoice, coupon consumption, promotion usage,
+        // inventory restore, coupon reservation release, customer metrics and the lifecycle events, all ported
+        // from the legacy executor's inline branches (B8i4b2). The fulfillment cascade stays a documented seam
+        // until the fulfillment domain lands.
+        $this->app->bind(OrderTransitionConsequences::class, OrderDomainConsequences::class);
     }
 }
