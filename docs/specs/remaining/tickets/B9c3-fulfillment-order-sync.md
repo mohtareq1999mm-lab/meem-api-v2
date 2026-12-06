@@ -29,10 +29,15 @@ Part of #135 (B9c WMS remainder). Legacy sources, all read in full at port time:
   `App\Services\Shipment\ShipmentService` → `Modules\Order\Services\ShipmentService`,
   `App\ValueObjects\TransitionActor` → `Modules\Order\ValueObjects\TransitionActor`,
   `Marvel\Database\Models\Order` / `App\Models\Shipment` → `Modules\Order\Models\*`.
-- **D2** — the legacy `EventServiceProvider` maps `FulfillmentProgressed` to two listeners. Only
-  `SyncOrderWithFulfillmentProgress` is registered here. `CaptureTamaraOnShipment` (the Tamara capture on
-  shipment) is a payment-gateway listener and belongs to the payment surface, not the WMS port; it is not
-  registered and the missing binding is intentional, so no capture call can fire from the warehouse module.
+- **D2 (corrected)** — the legacy `EventServiceProvider` maps `FulfillmentProgressed` to two listeners and both
+  are now registered: `SyncOrderWithFulfillmentProgress` and `CaptureTamaraOnShipment`. The first pass left the
+  Tamara listener out as payment-surface work; the owner's standing payment decision (full payment code ported
+  verbatim, dark without keys, failing closed) makes leaving it out a parity gap that would only surface once
+  real keys exist, so it is ported in full: `App\Listeners\CaptureTamaraOnShipment` (legacy 330 lines), driven
+  entirely through `PaymentGatewayFactory` and the ported `TamaraGateway`, with the full-shipment gate, the
+  payment-row gates, the invalid-gateway-id guard, the `already exists` dedupe, the `_captures` ledger append
+  under the transaction row lock and the bounded retry/`failed()` contract. With no Tamara credentials the
+  adapter fails closed, so the listener is inert: it logs the refusal and writes nothing.
 - **D3** — `PaymentSucceeded` is already ported in `Modules\Order\Events`; the listener accepts it exactly as
   legacy does, so payment completion and fulfillment milestones share one convergence path.
 
@@ -43,3 +48,11 @@ registered on the module provider, `announce()` dispatches the after-commit even
 order reports `order_missing` instead of advancing, cancelled and delivered orders are left untouched, an order
 with no live fulfillment never advances, cancelled fulfillments are excluded from the aggregate tiers, and a
 pending/in-transit shipment does not count as out-for-delivery progress.
+
+## Dark-payment coverage
+
+`tests/Feature/Payment/TamaraShipmentCaptureTest.php` (prefix `tam`, 6 tests / 9 assertions): the listener is
+registered on `FulfillmentProgressed`, it stays inert with no Tamara credentials (no ledger entry, no capture
+state, gateway id untouched), non-shipped milestones return immediately, a still-packing fulfillment defers the
+capture, an order without a captured-eligible Tamara row is skipped, and a cancelled or missing order never
+throws.
