@@ -7,6 +7,8 @@ namespace App\Services\Payment;
 /**
  * Single authority for currency decimal precision on the payment path.
  *
+ * Parity port of legacy app/Services/Payment/CurrencyPrecision.php (all 60 lines).
+ *
  * ISO 4217 exponent 3 currencies (BHD, JOD, KWD, OMR, TND) carry 3 fractional
  * digits; everything else on this path carries 2. Snapshots, gateway payloads,
  * and refund math must all agree on the exponent or millis-style comparisons
