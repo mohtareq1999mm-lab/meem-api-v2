@@ -303,5 +303,18 @@ parameters:
                 - nullsafe.neverNull
                 - property.notFound
             path: Modules/Order/app/Services/OrderService.php
+        # Parity port of the legacy promotion pricing half (B8i2d): PromotionService keeps the legacy
+        # `?? 0` reads on values it just computed, the always-true ternary on the gift guard and the
+        # method_exists() probe on the Product model line for line. Behaviour is pinned by
+        # tests/Feature/Order/PromotionPricingTest.php (docs/specs/remaining/tickets/B8i2d-promotion-pricing.md).
+        -
+            identifiers:
+                - nullCoalesce.property
+                - nullCoalesce.offset
+                - ternary.alwaysTrue
+                - notIdentical.alwaysTrue
+                - function.alreadyNarrowedType
+            path: Modules/Marketing/app/Services/PromotionService.php
+
 
 
