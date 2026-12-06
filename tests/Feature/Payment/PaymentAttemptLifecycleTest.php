@@ -4,12 +4,12 @@
 // (all 243 lines), ZeroValueOrderCompletionService.php (all 87 lines) and the attempt columns migration
 // (legacy database/migrations/2026_11_10_000001, all 81 lines).
 
-use App\Exceptions\UnsupportedGatewayException;
 use App\Services\Payment\PaymentAttemptLifecycleService;
 use App\Services\Payment\PaymentCurrencyResolver;
 use App\Services\Payment\PaymentGatewayFactory;
 use App\Services\Payment\ZeroValueOrderCompletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Modules\Order\Models\Order;
 use Modules\Order\Models\Transaction;
 use Modules\Users\Models\User;
@@ -133,13 +133,21 @@ it('coordinates a capture with a single lease winner', function () {
     expect(payLifecycle()->claimCapture($claim))->toBeTrue();
 });
 
-it('refuses to arbitrate without an adapter to probe', function () {
+it('arbitrates only with a provider id to probe, through the read-only adapter', function () {
     $order = payAttemptOrder();
     $claim = payLifecycle()->createClaim($order, 'myfatoorah', 'ref-6', 100.0, 'KWD', null);
 
-    // No adapter class exists yet (B8i6c), so the factory refuses the gateway outright.
-    expect(fn () => payLifecycle()->arbitrateAmbiguousCapture($claim, app(PaymentGatewayFactory::class)))
-        ->toThrow(UnsupportedGatewayException::class);
+    // B8i6c1 ships the MyFatoorah adapter; an attempt with no provider id yet has nothing to probe.
+    expect(payLifecycle()->arbitrateAmbiguousCapture($claim, app(PaymentGatewayFactory::class)))->toBeNull();
+
+    config(['services.myfatoorah.base_url' => 'https://mf.test/v2/']);
+    Http::fake(['mf.test/*' => Http::response(['IsSuccess' => true, 'Data' => ['InvoiceStatus' => 'Pending', 'InvoiceId' => 9]])]);
+    payLifecycle()->adoptSessionCreated($claim, 'prov-6');
+
+    $probe = payLifecycle()->arbitrateAmbiguousCapture($claim->fresh(), app(PaymentGatewayFactory::class));
+
+    expect($probe)->not->toBeNull()
+        ->and($probe->status)->toBe('pending');
 });
 
 it('leaves an already-completed order untouched on zero-value completion', function () {
@@ -151,13 +159,16 @@ it('leaves an already-completed order untouched on zero-value completion', funct
     expect(Transaction::query()->where('order_id', $order->id)->count())->toBe(0);
 });
 
-it('fails closed when no adapter can settle the order currency', function () {
-    $order = payAttemptOrder(['catalog_currency_code' => 'SAR']);
+it('fails closed when the adapter cannot settle the order currency', function () {
+    $service = app(ZeroValueOrderCompletionService::class);
 
-    // No adapter class exists yet, so the factory refuses before any currency check.
-    expect(fn () => app(ZeroValueOrderCompletionService::class)->assertSupported('myfatoorah', $order))
-        ->toThrow(UnsupportedGatewayException::class);
+    // SAR is in the MyFatoorah supported list: no refusal.
+    $supported = payAttemptOrder(['catalog_currency_code' => 'SAR']);
+    $service->assertSupported('myfatoorah', $supported);
+    expect(app(PaymentCurrencyResolver::class)->forOrder($supported))->toBe('SAR');
 
-    // The resolver itself still answers for the order.
-    expect(app(PaymentCurrencyResolver::class)->forOrder($order))->toBe('SAR');
+    $unsupported = payAttemptOrder(['catalog_currency_code' => 'USD']);
+
+    expect(fn () => $service->assertSupported('myfatoorah', $unsupported))
+        ->toThrow(RuntimeException::class, __('message.ERROR.PAYMENT_CURRENCY_UNSUPPORTED', ['currency' => 'USD']));
 });
