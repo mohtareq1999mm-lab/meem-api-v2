@@ -184,4 +184,11 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
         ->whereNumber('orderId')
         ->middleware(GuestSurface::ORDER_PAYMENT->middleware())
         ->name('api.guest.orders.access-tokens');
+
+    // Session-bound re-delivery of the tracking link (#80): the owning device only, fresh credential rotated,
+    // notifier re-used verbatim.
+    Route::post('orders/{orderId}/resend-tracking-link', [GuestOrderController::class, 'resendTrackingLink'])
+        ->whereNumber('orderId')
+        ->middleware(GuestSurface::ORDER_RESEND->middleware())
+        ->name('api.guest.orders.resend-tracking-link');
 });

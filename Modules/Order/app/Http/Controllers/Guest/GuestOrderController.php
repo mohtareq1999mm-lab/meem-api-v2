@@ -2,9 +2,11 @@
 
 namespace Modules\Order\Http\Controllers\Guest;
 
+use App\Exceptions\GuestCheckoutConflictException;
 use App\Http\Controllers\CoreController;
 use App\Models\GuestIdentity;
 use App\Services\Guest\GuestOrderTokenService;
+use App\Services\Guest\GuestTrackingLinkResendService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +21,10 @@ class GuestOrderController extends CoreController
 {
     use ApiResponse;
 
-    public function __construct(private GuestOrderTokenService $tokens) {}
+    public function __construct(
+        private GuestOrderTokenService $tokens,
+        private GuestTrackingLinkResendService $resends,
+    ) {}
 
     public function show(Request $request, GuestIdentity $identity, int $orderId): JsonResponse
     {
@@ -59,6 +64,22 @@ class GuestOrderController extends CoreController
             'cancellation_token' => $cancellationToken,
             'tracking_expires_at' => $this->tokens->trackingExpiresAt($order)?->toIso8601String(),
         ]);
+    }
+
+    /**
+     * Session-bound re-delivery of the tracking link (#80): re-issues a fresh Tracking Token (hash rotation,
+     * admin revocation never resurrected) and re-delivers SMS/email through the existing notifier. Ownership uses
+     * the same scoping as the other order surfaces; the workflow lives in the service.
+     */
+    public function resendTrackingLink(GuestIdentity $identity, int $orderId): JsonResponse
+    {
+        try {
+            $outcome = $this->resends->resend($identity, $this->ownedOrder($identity->id, $orderId));
+        } catch (GuestCheckoutConflictException $e) {
+            return $this->apiResponse($e->getMessage(), $e->httpStatus(), false);
+        }
+
+        return $this->apiResponse(__('guest_checkout.tracking_link_resent'), 200, true, $outcome);
     }
 
     private function ownedOrder(int $guestId, int $orderId): ?Order

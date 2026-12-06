@@ -43,6 +43,10 @@ return [
 
     // Parity port of legacy packages/marvel/config/services.php lines 45-56 (the OTP gateway credentials).
     'twilio' => [
+        // Legacy keys read by App\Services\Notifications\SMSService (services.twilio.sid/token/enabled).
+        'sid' => env('TWILIO_SID'),
+        'token' => env('TWILIO_AUTH_TOKEN'),
+        'enabled' => env('TWILIO_ENABLED', false),
         'account_sid' => env('TWILIO_ACCOUNT_SID'),
         'auth_token' => env('TWILIO_AUTH_TOKEN'),
         'verification_sid' => env('TWILIO_VERIFICATION_SID'),
