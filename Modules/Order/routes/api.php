@@ -7,6 +7,8 @@ use Modules\Order\Http\Controllers\Admin\AdminShipmentController;
 use Modules\Order\Http\Controllers\Admin\GuestTrackingController;
 use Modules\Order\Http\Controllers\Admin\OrderCancellationController;
 use Modules\Order\Http\Controllers\AdminOrderStatusController;
+use Modules\Order\Http\Controllers\AnalyticsController;
+use Modules\Order\Http\Controllers\AnalyticsExportController;
 use Modules\Order\Http\Controllers\CartController;
 use Modules\Order\Http\Controllers\CheckoutCallbackController;
 use Modules\Order\Http\Controllers\CheckoutController;
@@ -222,6 +224,20 @@ Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'throttle:analytics', 'p
     Route::get('dashboard/cart', [DashboardController::class, 'cartAnalytics']);
     Route::get('dashboard/finance', [DashboardController::class, 'financeAnalytics']);
     Route::get('dashboard/reconciliation', [DashboardController::class, 'reconciliation']);
+
+    // B7b analytics (legacy packages/marvel/src/Rest/Routes.php lines 446-450), same group and guard.
+    Route::get('dashboard/time-series', [AnalyticsController::class, 'timeSeries'])->name('api.admin.analytics.time-series');
+    Route::get('dashboard/top-customers', [AnalyticsController::class, 'topCustomers'])->name('api.admin.analytics.top-customers');
+    Route::get('dashboard/customer-segmentation', [AnalyticsController::class, 'customerSegmentation'])->name('api.admin.analytics.segmentation');
+    Route::get('dashboard/performance', [AnalyticsController::class, 'performance'])->name('api.admin.analytics.performance');
+    Route::post('dashboard/clear-cache', [AnalyticsController::class, 'clearCache'])->name('api.admin.analytics.clear-cache');
+});
+
+// B7b CSV exports (legacy packages/marvel/src/Rest/Routes.php lines 516-520).
+Route::prefix('v1/admin/analytics/export')->middleware(['api', 'auth:sanctum', 'throttle:admin', 'permission:'.Permission::EXPORT_ANALYTICS])->group(function () {
+    Route::post('orders', [AnalyticsExportController::class, 'exportOrders'])->name('api.admin.analytics.export.orders');
+    Route::post('customer-ltv', [AnalyticsExportController::class, 'exportCustomerLTV'])->name('api.admin.analytics.export.ltv');
+    Route::post('performance', [AnalyticsExportController::class, 'exportPerformance'])->name('api.admin.analytics.export.performance');
 });
 
 // B8i6f payment callbacks (legacy routes/api.php lines 146-147): the gateway's customer redirect.
