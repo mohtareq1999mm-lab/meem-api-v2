@@ -12,6 +12,13 @@ use Modules\Shipping\Models\ShippingPrice;
 // (legacy packages/marvel/src/Database/Models/Governorate.php lines 1-63).
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property int $id
+ * @property int $country_id
+ * @property mixed $name
+ * @property bool $status
+ * @property bool $is_fast_shipping_enabled
+ */
 class Governorate extends Model
 {
     use HasTranslations;
@@ -43,6 +50,9 @@ class Governorate extends Model
         return $this->hasMany(City::class, 'governorate_id');
     }
 
+    /**
+     * @return HasOne<ShippingPrice, $this>
+     */
     public function shippingPrice(): HasOne
     {
         return $this->hasOne(ShippingPrice::class, 'governorate_id');

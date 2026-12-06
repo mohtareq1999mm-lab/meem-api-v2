@@ -11,6 +11,14 @@ use Modules\Geo\Models\Governorate;
 // (legacy packages/marvel/src/Database/Models/ShippingPrice.php lines 1-38).
 // Moved here from Modules/Geo on the owner's answer to question 5 (ADR 0040);
 // the Geo module imports this model for the governorate create/update flow.
+/**
+ * @property int $id
+ * @property int $governorate_id
+ * @property float $price
+ * @property int|null $estimated_days
+ * @property float|null $free_shipping_over
+ * @property bool $status
+ */
 class ShippingPrice extends Model
 {
     protected $table = 'shipping_prices';
