@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\Order\Models;
 
+use App\Models\DigitalEntitlement;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Modules\Geo\Models\Country;
 use Modules\Geo\Models\Governorate;
+use Modules\Invoice\Models\Invoice;
 use Modules\Order\Services\OrderFlowService;
 use Modules\Shipping\Models\PickupLocation;
 use Modules\Users\Models\User;
@@ -416,6 +419,30 @@ class Order extends Model
     }
 
     /** @return BelongsTo<PickupLocation, $this> */
+    /**
+     * @return HasMany<DigitalEntitlement, $this>
+     */
+    public function digitalEntitlements(): HasMany
+    {
+        return $this->hasMany(DigitalEntitlement::class, 'order_id');
+    }
+
+    /**
+     * @return HasMany<Invoice, $this>
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class, 'order_id');
+    }
+
+    /**
+     * @return HasOne<Invoice, $this>
+     */
+    public function latestInvoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class, 'order_id')->latestOfMany();
+    }
+
     public function pickupLocation(): BelongsTo
     {
         return $this->belongsTo(PickupLocation::class, 'pickup_location_id');
