@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace Modules\Invoice\Http\Controllers;
 
 use App\Traits\ApiResponse;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Modules\Invoice\Http\Requests\CorrectInvoiceRequest;
+use Modules\Invoice\Http\Requests\DebitNoteRequest;
 use Modules\Invoice\Http\Resources\AdminInvoiceCollection;
 use Modules\Invoice\Http\Resources\AdminInvoiceResource;
 use Modules\Invoice\Models\Invoice;
+use Modules\Invoice\Services\DebitNoteService;
+use Modules\Invoice\Services\InvoiceService;
+use RuntimeException;
 
 /**
  * Admin invoice reads — parity port of legacy app/Http/Controllers/Api/InvoiceController.php lines 43-97
@@ -22,6 +28,11 @@ use Modules\Invoice\Models\Invoice;
 class AdminInvoiceController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(
+        private InvoiceService $invoiceService,
+        private DebitNoteService $debitNoteService,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -83,5 +94,70 @@ class AdminInvoiceController extends Controller
             true,
             AdminInvoiceResource::make($invoice)
         );
+    }
+
+    public function correct(CorrectInvoiceRequest $request, int $id): JsonResponse
+    {
+        try {
+            $correction = $this->invoiceService->correctInvoice(
+                $id,
+                (array) $request->validated('overrides', []),
+                (string) $request->validated('reason'),
+                (int) $request->user()?->getAuthIdentifier(),
+            );
+
+            return $this->apiResponse(
+                __('message.MESSAGE.INVOICE_CORRECTED'),
+                200,
+                true,
+                AdminInvoiceResource::make($correction)
+            );
+        } catch (ModelNotFoundException $e) {
+            throw $e;
+        } catch (RuntimeException $e) {
+            return $this->apiResponse($e->getMessage(), 422, false);
+        }
+    }
+
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        $request->validate(['reason' => 'required|string|max:500']);
+
+        try {
+            $invoice = $this->invoiceService->cancelInvoice(
+                $id,
+                (string) $request->input('reason'),
+                (int) $request->user()?->getAuthIdentifier(),
+            );
+
+            return $this->apiResponse(
+                __('message.MESSAGE.INVOICE_CANCELLED'),
+                200,
+                true,
+                AdminInvoiceResource::make($invoice)
+            );
+        } catch (ModelNotFoundException $e) {
+            throw $e;
+        } catch (RuntimeException $e) {
+            return $this->apiResponse($e->getMessage(), 422, false);
+        }
+    }
+
+    public function issueDebitNote(DebitNoteRequest $request, int $id): JsonResponse
+    {
+        $invoice = Invoice::query()->findOrFail($id);
+
+        if (! in_array($invoice->status, ['generated', 'ready', 'verified', 'downloaded', 'printed'], true)) {
+            return $this->apiResponse(__('message.'.INVOICE_DEBIT_NOTE_NOT_ALLOWED, ['status' => $invoice->status]), 422, false);
+        }
+
+        $debitNote = $this->debitNoteService->generate(
+            $invoice,
+            (float) $request->validated('amount'),
+            (string) $request->validated('reason'),
+            (int) $request->user()?->getAuthIdentifier(),
+        );
+
+        return $this->apiResponse(DEBIT_NOTE_ISSUED_SUCCESSFULLY, 201, true, $debitNote);
     }
 }

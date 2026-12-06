@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Invoice\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Invoice\Events\InvoiceCreated;
 use Modules\Invoice\Models\Invoice;
 use Modules\Order\Models\Order;
 use RuntimeException;
@@ -88,6 +89,10 @@ class InvoiceService
             ]);
 
             $this->timelineService->recordGenerated($invoice);
+
+            DB::afterCommit(function () use ($invoice): void {
+                InvoiceCreated::dispatch($invoice);
+            });
 
             return $invoice;
         });
@@ -179,6 +184,10 @@ class InvoiceService
 
             $this->timelineService->recordCorrected($original, $reason);
             $this->timelineService->recordGenerated($correction);
+
+            DB::afterCommit(function () use ($correction): void {
+                InvoiceCreated::dispatch($correction);
+            });
 
             return $correction;
         });

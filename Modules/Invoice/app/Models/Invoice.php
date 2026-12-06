@@ -74,6 +74,8 @@ use RuntimeException;
  * @property-read Invoice|null $correctionTo
  * @property-read Collection<int, Invoice> $corrections
  * @property-read Collection<int, InvoiceTimeline> $timeline
+ * @property-read Collection<int, CreditNote> $creditNotes
+ * @property-read Collection<int, DebitNote> $debitNotes
  */
 class Invoice extends Model
 {
@@ -221,6 +223,22 @@ class Invoice extends Model
     public function timeline(): HasMany
     {
         return $this->hasMany(InvoiceTimeline::class);
+    }
+
+    /**
+     * @return HasMany<CreditNote, $this>
+     */
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(CreditNote::class);
+    }
+
+    /**
+     * @return HasMany<DebitNote, $this>
+     */
+    public function debitNotes(): HasMany
+    {
+        return $this->hasMany(DebitNote::class);
     }
 
     public function isStatusTransitionAllowed(string $from, string $to): bool

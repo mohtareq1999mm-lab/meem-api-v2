@@ -34,6 +34,18 @@ Route::prefix('v1/invoices')->middleware(['auth:sanctum', 'lang'])->group(functi
     Route::get('verify/{uuid}', [CustomerInvoiceController::class, 'verify'])
         ->middleware('throttle:5,1')
         ->name('api.invoices.verify');
+    Route::post('{id}/correct', [AdminInvoiceController::class, 'correct'])
+        ->whereNumber('id')
+        ->middleware('permission:'.Permission::CORRECT_INVOICE)
+        ->name('api.invoices.correct');
+    Route::post('{id}/cancel', [AdminInvoiceController::class, 'cancel'])
+        ->whereNumber('id')
+        ->middleware('permission:'.Permission::CANCEL_INVOICE)
+        ->name('api.invoices.cancel');
+    Route::post('{id}/debit-note', [AdminInvoiceController::class, 'issueDebitNote'])
+        ->whereNumber('id')
+        ->middleware('permission:'.Permission::ISSUE_DEBIT_NOTE)
+        ->name('api.invoices.debit-note');
     Route::get('uuid/{uuid}', [AdminInvoiceController::class, 'showByUuid'])
         ->whereUuid('uuid')
         ->middleware('permission:'.Permission::VIEW_INVOICE)
