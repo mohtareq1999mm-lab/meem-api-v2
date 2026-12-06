@@ -718,6 +718,62 @@ class OrderService
         return array_values(array_unique($targets));
     }
 
+    // Legacy app/Services/General/OrderService.php lines 830-858 (verbatim).
+    public function markCodAsPaid(Order $order, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($order, $reason) {
+            $transaction = $order->transactions()
+                ->where('payment_method', 'cod')
+                ->where('status', 'pending')
+                ->latest()
+                ->lockForUpdate()
+                ->first();
+
+            if (! $transaction) {
+                throw new RuntimeException(__('checkout.no_pending_cod_transaction'));
+            }
+
+            $transaction->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            // Payment confirmation only — the canonical status transition
+            // (inventory commit, promotion finalization, coupon usage,
+            // OrderStatusChanged, PaymentSucceeded) lives solely in
+            // completeManualPayment() so there is one authoritative path.
+            $this->orderTransition->completeManualPayment($order, TransitionActor::user(auth()->user()), 'cod', $transaction->id, $reason);
+        });
+    }
+
+    // Legacy app/Services/General/OrderService.php lines 860-888 (verbatim).
+    public function markCashierPaid(Order $order, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($order, $reason) {
+            $transaction = $order->transactions()
+                ->where('payment_method', 'pay_at_cashier')
+                ->where('status', 'pending')
+                ->latest()
+                ->lockForUpdate()
+                ->first();
+
+            if (! $transaction) {
+                throw new RuntimeException(__('checkout.no_pending_cashier_transaction'));
+            }
+
+            $transaction->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            // Payment confirmation only — the canonical status transition
+            // (inventory commit, promotion finalization, coupon usage,
+            // OrderStatusChanged, PaymentSucceeded) lives solely in
+            // completeManualPayment() so there is one authoritative path.
+            $this->orderTransition->completeManualPayment($order, TransitionActor::user(auth()->user()), 'pay_at_cashier', $transaction->id, $reason);
+        });
+    }
+
     /**
      * Public checkout must not create an order for inactive products.
      * Inactive = status != publish OR out-of-stock with no available quantity.
