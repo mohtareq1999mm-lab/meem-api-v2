@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\GuestSurface;
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Order\Http\Controllers\Admin\AdminShipmentController;
@@ -8,6 +9,8 @@ use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
+use Modules\Order\Http\Controllers\Guest\GuestMobileSessionController;
+use Modules\Order\Http\Controllers\Guest\GuestSessionController;
 use Modules\Order\Http\Controllers\OrderFlowController;
 use Modules\Order\Http\Controllers\OrderStatusBatchController;
 use Modules\Order\Http\Controllers\OrderStatusCatalogController;
@@ -109,4 +112,31 @@ Route::prefix('v1/shipments')->middleware(['auth:sanctum', 'lang'])->group(funct
 Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(function () {
     Route::get('order-flows/available', [FlowDefinitionController::class, 'available'])->name('api.order-flows.available');
     Route::get('order-flows/by-shipping-type/{shippingType}', [FlowDefinitionController::class, 'byShippingType'])->name('api.order-flows.by-shipping-type');
+});
+
+/*
+ * B8h1 guest identity foundation (legacy routes/api.php 181-205): the Origin guard is declared ONCE on the
+ * group, and every route declares exactly one GuestSurface case that names its limiter and derives the
+ * identity / CSRF / cookie-refresh stack.
+ */
+Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function () {
+    Route::post('session', [GuestSessionController::class, 'store'])
+        ->middleware(GuestSurface::SESSION_OPEN->middleware())
+        ->name('api.guest.session');
+    Route::delete('session', [GuestSessionController::class, 'destroy'])
+        ->middleware(GuestSurface::SESSION_REVOKE->middleware())
+        ->name('api.guest.session.revoke');
+
+    // Mobile native clients: opaque Bearer guest tokens, same Guest Identity and same cart business logic
+    // (D1/D9). No cookies are issued and no CSRF applies (no ambient cookie credential). Not
+    // idempotent-resume: a usable credential presented to store() is rejected 409 (A4).
+    Route::post('mobile/session', [GuestMobileSessionController::class, 'store'])
+        ->middleware(GuestSurface::MOBILE_SESSION->middleware())
+        ->name('api.guest.mobile.session');
+    Route::post('mobile/session/rotate', [GuestMobileSessionController::class, 'rotate'])
+        ->middleware(GuestSurface::MOBILE_SESSION->middleware())
+        ->name('api.guest.mobile.session.rotate');
+    Route::delete('mobile/session', [GuestMobileSessionController::class, 'destroy'])
+        ->middleware(GuestSurface::MOBILE_SESSION->middleware())
+        ->name('api.guest.mobile.session.revoke');
 });

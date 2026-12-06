@@ -1,6 +1,70 @@
 <?php
 
-// Parity port: only `rate_limited`. Source: legacy resources/lang/ar/guest_checkout.php line 25.
 return [
+    'session_ready' => 'جلسة الزائر جاهزة.',
+    'session_revoked' => 'تم إلغاء جلسة الزائر.',
+    'session_required' => 'جلسة الزائر مطلوبة لتنفيذ هذا الإجراء.',
+    'credential_conflict' => 'تم تقديم بيانات دخول زائر متعارضة. استخدم جلسة واحدة فقط.',
+    'mobile_session_ready' => 'جلسة الزائر جاهزة.',
+    'mobile_session_rotated' => 'تم تحديث رمز جلسة الزائر.',
+    'mobile_session_revoked' => 'تم إلغاء جلسة الزائر.',
+    'mobile_session_exists' => 'توجد جلسة زائر صالحة بالفعل. أعد استخدامها أو اطلب تجديد الرمز صراحةً.',
+
+    'cart_not_found' => 'لا توجد سلة زائر نشطة.',
+    'product_unavailable' => 'هذا المنتج غير متاح للشراء كزائر.',
+    'digital_not_supported' => 'المنتجات الرقمية غير متاحة للشراء كزائر.',
+    'fast_shipping_not_eligible' => 'هذا المنتج غير مؤهل للشحن السريع.',
+    'fast_shipping_not_supported' => 'الشحن السريع غير متاح للشراء كزائر.',
+    'variant_required' => 'يرجى اختيار خيار المنتج قبل إضافته إلى السلة.',
+    'variant_unavailable' => 'الخيار المحدد لهذا المنتج غير متوفر.',
+    'insufficient_stock' => 'الكمية المطلوبة غير متاحة حالياً.',
+    'invalid_operation' => 'عملية السلة المطلوبة غير صالحة.',
+
+    'csrf_failed' => 'رمز الأمان مفقود أو غير صالح. يرجى تحديث الصفحة والمحاولة مرة أخرى.',
+    'origin_not_allowed' => 'هذا المصدر غير مسموح له بتنفيذ هذا الإجراء.',
     'rate_limited' => 'عدد الطلبات كبير جداً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+
+    'conflict_retry' => 'تعذر إكمال هذا الطلب. يرجى المحاولة مرة أخرى.',
+    'idempotency_mismatch' => 'تم استخدام مفتاح عدم التكرار هذا ببيانات مختلفة.',
+    'checkout_in_progress' => 'تتم معالجة هذا الطلب بالفعل. يرجى الانتظار.',
+    'invalid_idempotency_key' => 'مفتاح عدم التكرار غير صالح.',
+
+    'payment_method_not_supported' => 'طريقة الدفع هذه غير متاحة للشراء كزائر.',
+    'payment_method_mismatch' => 'طريقة الدفع لا تتطابق مع هذا الطلب.',
+    'payment_in_progress' => 'لا يزال هناك دفع قيد التأكيد لهذا الطلب. يرجى الانتظار.',
+    'order_not_payable' => 'لم يعد بإمكانك دفع هذا الطلب.',
+    'order_already_paid' => 'تم دفع هذا الطلب بالفعل.',
+    'order_not_found' => 'الطلب غير موجود.',
+
+    'tracking_link_invalid' => 'رابط التتبع غير صالح أو منتهي الصلاحية.',
+    'tracking_retrieved' => 'تم استرجاع حالة الطلب بنجاح.',
+    'tracking_revoked' => 'تم إلغاء صلاحية تتبع الزائر.',
+    'tracking_link_resent' => 'تم إرسال رابط تتبع جديد إليك.',
+
+    'cancel_link_invalid' => 'رابط الإلغاء غير صالح.',
+    'cancel_link_used' => 'تم استخدام رابط الإلغاء هذا بالفعل.',
+    'cancel_link_expired' => 'انتهت صلاحية رابط الإلغاء هذا.',
+    'cancel_failed' => 'تعذر إلغاء الطلب.',
+
+    'cancel_otp_sent' => 'تم إرسال رمز تحقق إلى رقم الهاتف المسجل في هذا الطلب.',
+    'cancel_otp_invalid' => 'رمز التحقق غير صحيح.',
+    'cancel_otp_expired' => 'انتهت صلاحية رمز التحقق. اطلب رمزاً جديداً.',
+    'cancel_otp_locked' => 'تم إدخال رمز التحقق بشكل خاطئ عدة مرات. حاول مرة أخرى لاحقاً.',
+    'cancel_otp_unavailable' => 'لا يمكن إرسال رمز تحقق لهذا الطلب.',
+    'cancel_otp_failed' => 'تعذر إرسال رمز التحقق. حاول مرة أخرى لاحقاً.',
+
+    'merge_product_deleted' => 'هذا المنتج لم يعد متاحاً وتم الاحتفاظ به في سلتك للمراجعة.',
+    'merge_product_unavailable' => 'هذا المنتج غير متاح حالياً وتم الاحتفاظ به في سلتك للمراجعة.',
+    'merge_digital_not_supported' => 'هذا النوع من المنتجات غير متاح لهذه السلة وتم الاحتفاظ به للمراجعة.',
+    'merge_channel_not_eligible' => 'هذا المنتج غير متاح في قناة المتجر الحالية وتم الاحتفاظ به للمراجعة.',
+    'merge_variant_unavailable' => 'خيار المنتج المحدد لم يعد متاحاً وتم الاحتفاظ به للمراجعة.',
+    'merge_variant_required' => 'يلزم اختيار خيار للمنتج وتم الاحتفاظ بالعنصر للمراجعة.',
+    'merge_insufficient_stock' => 'الكمية المطلوبة تتجاوز المتاح حالياً وتم الاحتفاظ بها في سلتك للمراجعة.',
+    'merge_fast_shipping_not_supported' => 'الشحن السريع غير متاح لهذه السلة وتم الاحتفاظ بالعنصر للمراجعة.',
+    'merge_quantity_capped' => 'تم تعديل الكمية إلى الحد الأقصى المسموح حالياً.',
+    'merge_failed' => 'تعذر دمج هذا العنصر تلقائياً وتم الاحتفاظ به للمراجعة.',
+    'merge_gift_line_preserved' => 'تم الاحتفاظ بسطر هدية ترويجية للمراجعة.',
+    'tracking_sms' => 'شكراً لطلبك رقم :order_number. تابع طلبك من هنا: :url',
+    'tracking_email_subject' => 'طلبك :order_number - رابط التتبع',
+    'tracking_email_body' => "شكراً لطلبك رقم :order_number.\n\nيمكنك تتبع طلبك في أي وقت ومن أي جهاز عبر هذا الرابط الخاص:\n:url\n\nيرجى عدم مشاركة هذا الرابط.",
 ];
