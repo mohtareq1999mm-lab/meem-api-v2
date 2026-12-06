@@ -2,10 +2,12 @@
 
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
+use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
 use Modules\Order\Http\Controllers\OrderFlowController;
+use Modules\Order\Http\Controllers\OrderStatusBatchController;
 use Modules\Order\Http\Controllers\OrderStatusCatalogController;
 use Modules\Order\Http\Controllers\OrderStatusOptionsController;
 
@@ -55,6 +57,16 @@ Route::prefix('v1/admin/order-flow-inputs')->middleware(['api', 'lang', 'auth:sa
  */
 Route::prefix('v1/admin/orders')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
     Route::get('{id}/statuses', [OrderStatusOptionsController::class, 'index'])->whereNumber('id')->name('api.admin.orders.statuses');
+
+    // B8d2c status mutation (legacy packages/marvel/src/Rest/Routes.php lines 208-215): the batch endpoint
+    // takes one or many ids, the per-order endpoint is the single-order adapter over the same orchestrator.
+    Route::patch('status', [OrderStatusBatchController::class, 'update'])
+        ->middleware('permission:'.Permission::UPDATE_ORDER_STATUS)
+        ->name('api.admin.orders.status.batch');
+    Route::patch('{id}/status', [AdminOrderStatusController::class, 'update'])
+        ->whereNumber('id')
+        ->middleware('permission:'.Permission::UPDATE_ORDER_STATUS)
+        ->name('api.admin.orders.status');
 });
 
 /*
