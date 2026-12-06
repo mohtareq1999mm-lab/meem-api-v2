@@ -70,6 +70,16 @@ class RateLimitServiceProvider extends ServiceProvider
                 return $limits;
             });
         }
+        // B8i6e3: provider-facing payment endpoints (legacy routes/api.php lines 146-162). Legacy left these two
+        // limiter definitions commented out in AppServiceProvider, so the route middleware names resolved to
+        // nothing; the documented 20/minute per-IP budget is registered here so the endpoints actually throttle.
+        RateLimiter::for('payment-callback', function (Request $request) {
+            return Limit::perMinute(20)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('payment-webhook', function (Request $request) {
+            return Limit::perMinute(20)->by((string) $request->ip());
+        });
     }
 
     /**
