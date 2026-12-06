@@ -452,3 +452,14 @@ parameters:
             identifiers:
                 - catch.neverThrown
             path: Modules/Order/app/Http/Controllers/CheckoutController.php
+
+        # Parity port of the dashboard service (B7a): legacy reporting code relies on dynamic select aliases
+        # (month, week, total_revenue, lifetime_value, orders_count, revenue, usage_count ...) and on Collection
+        # helpers reached through degraded get()/pluck() types; the queries themselves are pinned against the
+        # migrated schema by tests/Feature/Dashboard/DashboardEndpointsTest.php
+        # (docs/specs/remaining/tickets/B7a-dashboard.md).
+        -
+            identifiers:
+                - property.notFound
+                - argument.unresolvableType
+            path: Modules/Order/app/Services/Dashboard/DashboardService.php
