@@ -345,3 +345,18 @@ parameters:
             identifier: function.alreadyNarrowedType
             path: app/Services/Payment/PaymentGatewayRegistry.php
 
+        # Parity port of the payment completion services (B8i6b3): legacy defensive guards kept
+        # verbatim (nullsafe on a possibly-missing paid row, null checks on typed precision).
+        # Behaviour is pinned by tests/Feature/Payment/PaymentCompletionTest.php
+        # (docs/specs/remaining/tickets/B8i6b3-payment-completion.md).
+        -
+            identifiers:
+                - identical.alwaysFalse
+            path: app/Services/Payment/OrderPaidAmountService.php
+        -
+            identifiers:
+                - identical.alwaysFalse
+            path: app/Support/ExactMoney.php
+        -
+            identifier: nullsafe.neverNull
+            path: app/Services/Payment/PaymentCompletionService.php
