@@ -4,6 +4,7 @@ use App\Enums\GuestSurface;
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Order\Http\Controllers\Admin\AdminShipmentController;
+use Modules\Order\Http\Controllers\Admin\GuestTrackingController;
 use Modules\Order\Http\Controllers\Admin\OrderCancellationController;
 use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
@@ -11,6 +12,8 @@ use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
 use Modules\Order\Http\Controllers\Guest\GuestCartController;
 use Modules\Order\Http\Controllers\Guest\GuestMobileSessionController;
+use Modules\Order\Http\Controllers\Guest\GuestOrderController;
+use Modules\Order\Http\Controllers\Guest\GuestPublicOrderController;
 use Modules\Order\Http\Controllers\Guest\GuestSessionController;
 use Modules\Order\Http\Controllers\OrderFlowController;
 use Modules\Order\Http\Controllers\OrderStatusBatchController;
@@ -91,6 +94,13 @@ Route::prefix('v1/admin/orders')->middleware(['api', 'auth:sanctum', 'throttle:a
         ->whereNumber('orderId')
         ->middleware('permission:'.Permission::ORDER_CANCEL_DURING_FULFILLMENT)
         ->name('api.admin.orders.cancel');
+
+    // B8h3: guest public-tracking revocation (legacy routes/api.php 386-390). Invalidates the hash, so an
+    // already-shared link stops working; the guest session can never resurrect it.
+    Route::delete('{orderId}/guest-tracking', [GuestTrackingController::class, 'revoke'])
+        ->whereNumber('orderId')
+        ->middleware('permission:'.Permission::UPDATE_ORDER_STATUS)
+        ->name('api.admin.orders.guest-tracking.revoke');
 });
 
 /*
@@ -159,4 +169,19 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
     Route::delete('cart', [GuestCartController::class, 'destroy'])
         ->middleware(GuestSurface::CART_WRITE->middleware())
         ->name('api.guest.cart.destroy');
+
+    // B8h3 public one-way token path: the token is the possession proof, sent in the body (never the URL).
+    Route::post('orders/track', [GuestPublicOrderController::class, 'track'])
+        ->middleware(GuestSurface::ORDER_TRACK->middleware())
+        ->name('api.guest.orders.track');
+
+    // B8h3 session-bound order reads: every lookup is scoped to the verified guest identity (no order IDOR).
+    Route::get('orders/{orderId}', [GuestOrderController::class, 'show'])
+        ->whereNumber('orderId')
+        ->middleware(GuestSurface::ORDER_READ->middleware())
+        ->name('api.guest.orders.show');
+    Route::post('orders/{orderId}/access-tokens', [GuestOrderController::class, 'accessTokens'])
+        ->whereNumber('orderId')
+        ->middleware(GuestSurface::ORDER_PAYMENT->middleware())
+        ->name('api.guest.orders.access-tokens');
 });
