@@ -398,3 +398,20 @@ parameters:
                 - property.notFound
                 - nullsafe.neverNull
             path: app/Services/Gateway/TabbyGateway.php
+
+        # Parity port of the Tamara adapter (B8i6c6): the legacy guards and shapes are kept verbatim — the
+        # ternary/is_numeric checks the provider payload can always satisfy, the single-return float closure,
+        # the `!is_array() && !== null` snapshot guard, the nullsafe user timestamp and the defensive
+        # unset of the stripped consumer block. Behaviour pinned by tests/Feature/Payment/TamaraGatewayTest.php
+        # (docs/specs/remaining/tickets/B8i6c6-tamara.md).
+        -
+            identifiers:
+                - ternary.alwaysTrue
+                - return.unusedType
+                - function.alreadyNarrowedType
+                - booleanAnd.alwaysFalse
+                - notIdentical.alwaysFalse
+                - property.notFound
+                - nullsafe.neverNull
+                - unset.offset
+            path: app/Services/Gateway/TamaraGateway.php
