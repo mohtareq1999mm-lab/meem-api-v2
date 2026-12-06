@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Order\Services;
 
+use App\Services\Logging\OrderTrackingLogger;
+use App\Services\Metrics\OrderTrackingMetrics;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\Order\Enums\LegacyOrderStatus;
 use Modules\Order\Exceptions\FlowInputValidationException;
 use Modules\Order\Models\Order;
 use Modules\Order\Models\OrderFlow;
@@ -66,6 +69,100 @@ class OrderTransitionService
     ) {}
 
     /**
+     * Gateway-verified payment completed the order. The provider established payment authority and the
+     * callback owns the PaymentSucceeded event.
+     */
+    public function completeFromGateway(Order $order, TransitionActor $actor): Order|false
+    {
+        return $this->execute(
+            $order,
+            Order::ORDER_STATUS_COMPLETED,
+            emitPaymentSuccess: false,
+            actor: $actor,
+        );
+    }
+
+    /**
+     * A zero-payable order completed without provider verification. There is no payment to assert, so the
+     * F-1 gate exempts zero-total completions; the caller still passes the paying actor for the audit trail.
+     */
+    public function completeZeroValue(Order $order, TransitionActor $actor): Order|false
+    {
+        return $this->execute(
+            $order,
+            Order::ORDER_STATUS_COMPLETED,
+            actor: $actor,
+        );
+    }
+
+    /**
+     * Staff confirmed a cash/COD payment. The actor must hold payments.mark_paid unless the order is already
+     * paid or unpaid-zero.
+     */
+    public function completeManualPayment(Order $order, TransitionActor $actor, string $method, int $transactionId, ?string $reason = null): Order|false
+    {
+        return $this->execute(
+            $order,
+            Order::ORDER_STATUS_COMPLETED,
+            actor: $actor,
+            auditReason: $reason,
+            auditContext: [
+                'action' => 'manual_mark_paid',
+                'payment_method' => $method,
+                'transaction_id' => $transactionId,
+            ],
+        );
+    }
+
+    /**
+     * The unpaid-order reaper expired a never-paid order. Promotion usage was never incremented, so it must
+     * not be decremented; the pending payment marker becomes failed.
+     */
+    public function expireUnpaid(Order $order, TransitionActor $actor): Order|false
+    {
+        return $this->execute(
+            $order,
+            Order::ORDER_STATUS_CANCELLED,
+            actor: $actor,
+            auditReason: 'Order cancelled due to reservation expiry',
+            auditContext: [
+                'reservation_expires_at' => $order->reservation_expires_at?->toIso8601String(),
+                'trigger' => 'orders:cancel-unpaid',
+            ],
+            skipPromotionDecrement: true,
+            markPaymentFailed: true,
+        );
+    }
+
+    /**
+     * The guest used the single-use cancellation link. The OTP proof rides along in the audit trail.
+     */
+    public function cancelByGuest(Order $order, TransitionActor $actor, string $proof): Order|false
+    {
+        return $this->execute(
+            $order,
+            Order::ORDER_STATUS_CANCELLED,
+            actor: $actor,
+            auditReason: 'Guest single-use cancellation link',
+            auditContext: [
+                'trigger' => 'guest_cancellation_link',
+                'possession_proof' => $proof,
+            ],
+            // ORD-1: never decrement promotion usage for an order whose usage was never incremented
+            // (unpaid cancellation).
+            skipPromotionDecrement: $order->payment_status !== Order::PAYMENT_STATUS_SUCCESS,
+        );
+    }
+
+    /**
+     * The customer cancelled an unpaid, still-cancellable order.
+     */
+    public function cancelByCustomer(Order $order, TransitionActor $actor): Order|false
+    {
+        return $this->execute($order, Order::ORDER_STATUS_CANCELLED, actor: $actor);
+    }
+
+    /**
      * Every fulfillment is delivered; the shipment path marks the order delivered. The delivery invariant is
      * enforced by execute().
      */
@@ -100,6 +197,41 @@ class OrderTransitionService
     }
 
     /**
+     * A checkout retry replaced a still-pending order with a fresh one.
+     */
+    public function cancelAsSuperseded(Order $order, TransitionActor $actor, string $reason): Order|false
+    {
+        return $this->execute(
+            $order,
+            Order::ORDER_STATUS_CANCELLED,
+            actor: $actor,
+            auditReason: $reason,
+            auditContext: [
+                'trigger' => 'checkout-retry-supersede',
+                'superseded_order_id' => $order->id,
+            ],
+            skipPromotionDecrement: true,
+        );
+    }
+
+    /**
+     * Aggregate fulfillment progress legally advanced the order to a logistics milestone.
+     */
+    public function advanceFulfillment(Order $order, TransitionActor $actor, string $target, string $reason): Order|false
+    {
+        return $this->execute(
+            $order,
+            $target,
+            actor: $actor,
+            auditReason: 'Fulfillment progress: '.$reason,
+            auditContext: [
+                'trigger' => 'fulfillment-sync',
+                'milestone' => $reason,
+            ],
+        );
+    }
+
+    /**
      * Staff-directed transition to an explicit target (single PATCH and batch update). Authorization is
      * asserted by the caller before this intent is reached.
      *
@@ -108,6 +240,18 @@ class OrderTransitionService
     public function transitionTo(Order $order, TransitionActor $actor, string $status, array $flowValues = []): Order|false
     {
         return $this->execute($order, $status, actor: $actor, flowValues: $flowValues);
+    }
+
+    /**
+     * Legacy public companion writer on the same row: counts the promotion once and stamps
+     * `promotion_consumed`.
+     *
+     * The promotion domain lives behind the consequences seam (the real implementation lands in B8i4b2), so
+     * the idempotency guard and the F-06 limiter warning live there.
+     */
+    public function finalizePromotionUsageAfterPayment(Order $order): void
+    {
+        $this->consequences->promotionUsageFinalized($order);
     }
 
     /**
@@ -293,10 +437,23 @@ class OrderTransitionService
                 return false;
             }
 
+            // D4: legacy Marvel readers (tracking timeline, admin views) consume the prefixed `order_status`
+            // column — keep it synced on every canonical transition so the two can never drift. Modern-only
+            // stages (packed/shipped/delivered/...) have no legacy counterpart and leave the column untouched.
+            $legacyOrderStatus = self::mapToLegacyOrderStatus($status);
+
+            if ($legacyOrderStatus !== null && Schema::hasColumn('orders', 'order_status')) {
+                Order::query()->withoutGlobalScopes()->whereKey($order->getKey())->update(['order_status' => $legacyOrderStatus]);
+                $order->setAttribute('order_status', $legacyOrderStatus);
+            }
+
             $actorId = $actor->historyActorId();
             $actorType = $actor->historyActorType();
 
             $this->recordHistory($order, $previousStatus, $updateData, $auditReason, $auditContext, $actorId, $actorType);
+
+            // Structured logging + metrics for observability. Logging must never break a status transition.
+            $this->recordObservability($order, $previousStatus, $status, $actorId, $actorType);
 
             // An invoice is generated exactly once, when the order performs its first valid transition AWAY
             // from `pending`, regardless of the target status.
@@ -444,6 +601,36 @@ class OrderTransitionService
         } catch (Throwable $exception) {
             report($exception);
         }
+    }
+
+    /**
+     * Structured status-change log + counter (legacy OrderTrackingLogger/OrderTrackingMetrics). Failures are
+     * swallowed: observability never breaks a valid transition.
+     */
+    private function recordObservability(Order $order, string $previousStatus, string $status, ?int $actorId, string $actorType): void
+    {
+        try {
+            OrderTrackingLogger::logStatusChange($order, $previousStatus, $status, $actorId, $actorType);
+            OrderTrackingMetrics::incrementStatusChange($previousStatus, $status);
+        } catch (Throwable) {
+            // logging must never break status transition
+        }
+    }
+
+    /**
+     * D4: modern catalog code -> legacy prefixed `order_status` counterpart. Only codes the legacy Marvel
+     * vocabulary understands are mirrored; modern-only stages return null and leave the column untouched.
+     */
+    private static function mapToLegacyOrderStatus(string $code): ?string
+    {
+        return [
+            'pending' => LegacyOrderStatus::PENDING,
+            'processing' => LegacyOrderStatus::PROCESSING,
+            'completed' => LegacyOrderStatus::COMPLETED,
+            'cancelled' => LegacyOrderStatus::CANCELLED,
+            'out_for_delivery' => LegacyOrderStatus::OUT_FOR_DELIVERY,
+            'ready_for_pickup' => LegacyOrderStatus::READY_FOR_PICKUP,
+        ][$code] ?? null;
     }
 
     private function canTransitionFulfillmentStatus(string $from, string $to): bool
