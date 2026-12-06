@@ -12,6 +12,7 @@ use Modules\Order\Http\Controllers\CheckoutController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
 use Modules\Order\Http\Controllers\Guest\GuestCartController;
+use Modules\Order\Http\Controllers\Guest\GuestCheckoutController;
 use Modules\Order\Http\Controllers\Guest\GuestMobileSessionController;
 use Modules\Order\Http\Controllers\Guest\GuestOrderController;
 use Modules\Order\Http\Controllers\Guest\GuestPublicOrderController;
@@ -192,6 +193,11 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
         ->whereNumber('orderId')
         ->middleware(GuestSurface::ORDER_RESEND->middleware())
         ->name('api.guest.orders.resend-tracking-link');
+
+    // B8i5b: guest checkout - the canonical order path behind GuestCheckoutService.
+    Route::post('checkout', [GuestCheckoutController::class, 'checkout'])
+        ->middleware(GuestSurface::CHECKOUT->middleware())
+        ->name('api.guest.checkout');
 });
 
 // B8i5 checkout doors (legacy routes/api.php lines 273-283): authenticated + throttled.
