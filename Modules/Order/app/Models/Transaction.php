@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  *
  * @property int $id
  * @property string|null $uuid
- * @property int|null $invoice_id
+ * @property string|null $invoice_id
  * @property int|null $user_id
  * @property string $payment_method
  * @property string $status
@@ -29,6 +29,10 @@ use Illuminate\Support\Str;
  * @property string|null $error_message
  * @property string|null $qr_code_url
  * @property Carbon|null $paid_at
+ * @property string|null $attempt_state
+ * @property string|null $dispatch_reference
+ * @property string|null $capture_state
+ * @property Carbon|null $capture_attempted_at
  * @property int $order_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -53,6 +57,10 @@ class Transaction extends Model
         'error_message',
         'qr_code_url',
         'paid_at',
+        'attempt_state',
+        'dispatch_reference',
+        'capture_state',
+        'capture_attempted_at',
     ];
 
     /** @var array<string, string> */
@@ -60,6 +68,7 @@ class Transaction extends Model
         'gateway_response' => 'array',
         'paid_at' => 'datetime',
         'amount' => 'float',
+        'capture_attempted_at' => 'datetime',
     ];
 
     protected static function boot(): void
