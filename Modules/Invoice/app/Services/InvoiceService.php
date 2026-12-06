@@ -6,9 +6,11 @@ namespace Modules\Invoice\Services;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Invoice\Events\InvoiceCreated;
+use Modules\Invoice\Jobs\GenerateInvoicePdfJob;
 use Modules\Invoice\Models\Invoice;
 use Modules\Order\Models\Order;
 use RuntimeException;
+use Throwable;
 
 /**
  * Invoice generation, verification, correction and cancellation — parity port of legacy
@@ -92,6 +94,12 @@ class InvoiceService
 
             DB::afterCommit(function () use ($invoice): void {
                 InvoiceCreated::dispatch($invoice);
+
+                try {
+                    GenerateInvoicePdfJob::dispatch($invoice);
+                } catch (Throwable $e) {
+                    report($e);
+                }
             });
 
             return $invoice;
@@ -187,6 +195,12 @@ class InvoiceService
 
             DB::afterCommit(function () use ($correction): void {
                 InvoiceCreated::dispatch($correction);
+
+                try {
+                    GenerateInvoicePdfJob::dispatch($correction);
+                } catch (Throwable $e) {
+                    report($e);
+                }
             });
 
             return $correction;
