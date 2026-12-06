@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Invoice\Exceptions;
+
+use Exception;
+
+/**
+ * Parity port of legacy app/Exceptions/SnapshotValidationException.php: a fail-closed invoice snapshot failure. Generation
+ * refuses the document rather than storing an inconsistent one.
+ */
+class SnapshotValidationException extends Exception
+{
+    public function __construct(string $message = 'Snapshot validation failed')
+    {
+        parent::__construct($message);
+    }
+}
