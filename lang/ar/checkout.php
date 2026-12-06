@@ -3,6 +3,7 @@
 // B8b: order-flow keys only. The rest of the legacy checkout catalogue lands with
 // the checkout ticket (B8b deviation 5).
 return [
+    'pay_at_cashier_requires_pickup' => 'عند اختيار الدفع عند الكاشير، يجب عليك اختيار نوع التوصيل استلام من الفرع.',
     'shipping_type_unsupported' => 'نوع الشحن المحدد غير مدعوم.',
     'shipping_type_unavailable' => 'نوع الشحن المحدد غير متاح لهذا الطلب.',
     'flow_ambiguous' => 'توجد عدة مسارات نشطة لنوع الشحن هذا. حدد المسار صراحة.',
