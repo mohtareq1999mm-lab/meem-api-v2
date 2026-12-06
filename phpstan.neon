@@ -415,3 +415,17 @@ parameters:
                 - nullsafe.neverNull
                 - unset.offset
             path: app/Services/Gateway/TamaraGateway.php
+
+        # Parity port of the payment webhook controller (B8i6e3): the legacy defensive shapes are kept verbatim —
+        # the always-true is_string()/is_array() narrowing on request content, the `!is_string($raw)` guards, the
+        # argument types the legacy helpers accept, the list-typed id arrays and the magic gateway_response
+        # property. Behaviour pinned by tests/Feature/Payment/PaymentWebhookControllerTest.php
+        # (docs/specs/remaining/tickets/B8i6e3-webhook-controller.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - booleanNot.alwaysFalse
+                - argument.type
+                - arrayValues.list
+                - property.notFound
+            path: Modules/Order/app/Http/Controllers/PaymentWebhookController.php

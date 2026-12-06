@@ -21,6 +21,7 @@ use Modules\Order\Http\Controllers\OrderFlowController;
 use Modules\Order\Http\Controllers\OrderStatusBatchController;
 use Modules\Order\Http\Controllers\OrderStatusCatalogController;
 use Modules\Order\Http\Controllers\OrderStatusOptionsController;
+use Modules\Order\Http\Controllers\PaymentWebhookController;
 use Modules\Order\Http\Controllers\ShipmentController;
 
 /*
@@ -198,6 +199,18 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
     Route::post('checkout', [GuestCheckoutController::class, 'checkout'])
         ->middleware(GuestSurface::CHECKOUT->middleware())
         ->name('api.guest.checkout');
+});
+
+// B8i6e3 payment webhooks (legacy routes/api.php lines 148-162): provider-signed, public, throttled.
+// MyFatoorah has NO webhook: browser-callback only (see PaymentWebhookController's class docblock for why).
+Route::prefix('v1')->middleware(['api', 'throttle:payment-webhook'])->group(function () {
+    Route::post('checkout/webhooks/stripe', [PaymentWebhookController::class, 'stripe'])->name('api.checkout.webhooks.stripe');
+    Route::post('checkout/webhooks/paypal', [PaymentWebhookController::class, 'paypal'])->name('api.checkout.webhooks.paypal');
+    Route::post('checkout/webhooks/tap', [PaymentWebhookController::class, 'tap'])->name('api.checkout.webhooks.tap');
+    // Tabby retries on non-200, which the 404-unknown-transaction case relies on (see the controller docblock).
+    Route::post('checkout/webhooks/tabby', [PaymentWebhookController::class, 'tabby'])->name('api.checkout.webhooks.tabby');
+    // Tamara: one-time registered in the partner portal; the HS256 tamaraToken is verified in both channels.
+    Route::post('checkout/webhooks/tamara', [PaymentWebhookController::class, 'tamara'])->name('api.checkout.webhooks.tamara');
 });
 
 // B8i5 checkout doors (legacy routes/api.php lines 273-283): authenticated + throttled.
