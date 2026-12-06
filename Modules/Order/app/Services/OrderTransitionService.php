@@ -90,6 +90,16 @@ class OrderTransitionService
     }
 
     /**
+     * Staff-directed cancellation (legacy cancelByStaff: the same executor with an audit reason). Used by the
+     * during-fulfillment admin cancel adapter; the fulfillment cascade stays behind
+     * OrderTransitionConsequences::fulfillmentsCancelled().
+     */
+    public function cancelByStaff(Order $order, TransitionActor $actor, string $reason): Order|false
+    {
+        return $this->execute($order, Order::ORDER_STATUS_CANCELLED, actor: $actor, auditReason: $reason);
+    }
+
+    /**
      * Staff-directed transition to an explicit target (single PATCH and batch update). Authorization is
      * asserted by the caller before this intent is reached.
      *
