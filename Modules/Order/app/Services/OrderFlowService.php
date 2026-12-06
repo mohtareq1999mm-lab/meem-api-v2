@@ -397,6 +397,58 @@ class OrderFlowService
         return $flow->statuses()->orderBy('order_flow_statuses.sort_order')->get();
     }
 
+    /**
+     * Flow columns for a creation INSERT (decision D2): resolved flow +
+     * a stage mirror consistent with the requested starting status.
+     * Event-independent (pure computation) so creation doors can merge the
+     * columns into the INSERT itself — safe under faked/suppressed model
+     * events where the model-level backstop cannot run. Fail-closed:
+     * unavailable flow or unknown status throws BEFORE any row is written.
+     *
+     * @return array{shipping_type: string, flow_id: int, current_status_id: int}
+     */
+    public function columnsForNewOrder(?string $shippingType, ?string $statusCode, ?int $flowId = null, ?string $flowCode = null): array
+    {
+        $flow = ($flowId !== null || $flowCode !== null)
+            ? $this->resolveCheckoutFlow($shippingType, $flowCode, $flowId)
+            : $this->resolveFlowForShippingType($shippingType);
+
+        $statusId = $this->statusIdForCode($statusCode ?: 'pending');
+
+        if ($statusId === null) {
+            throw new RuntimeException(__('checkout.flow_statuses_unknown'));
+        }
+
+        return [
+            'shipping_type' => $flow->shipping_type,
+            'flow_id' => $flow->id,
+            'current_status_id' => $statusId,
+        ];
+    }
+
+    /**
+     * Assign shipping type + flow + first status to an existing order row.
+     * Applies columnsForNewOrder() ('pending'-flavoured first stage) and
+     * persists; creation doors that can merge columns into the INSERT
+     * prefer the helper directly so the guarantee holds event-independently.
+     */
+    public function assignFlowToOrder(Order $order, ?string $shippingType, ?int $flowId = null, ?string $flowCode = null): Order
+    {
+        $flow = ($flowId !== null || $flowCode !== null)
+            ? $this->resolveCheckoutFlow($shippingType, $flowCode, $flowId)
+            : $this->resolveFlowForShippingType($shippingType);
+        $first = $this->firstStatus($flow);
+
+        $order->forceFill([
+            'shipping_type' => $flow->shipping_type,
+            'flow_id' => $flow->id,
+            'current_status_id' => $first->id,
+            'status' => $first->code,
+        ])->save();
+
+        return $order->fresh();
+    }
+
     public function firstStatus(OrderFlow $flow): OrderStatus
     {
         $first = $this->orderedStatuses($flow)->first();

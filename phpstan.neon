@@ -276,3 +276,19 @@ parameters:
         -
             identifier: property.notFound
             path: Modules/Geo/app/Http/Controllers/GeneralCountryController.php
+        # Parity port of the legacy order-creation stack (B8i2b): OrderCreationService keeps the legacy
+        # defensive guards and nullsafe reads line for line (Schema::hasColumn roll-out guards, `?? null`
+        # on values it just computed, `if (! $order)` after create()). Behaviour is pinned by
+        # tests/Feature/Order/OrderCreationServiceTest.php (docs/specs/remaining/tickets/B8i2b-order-creation-persistence.md).
+        -
+            identifiers:
+                - booleanNot.alwaysFalse
+                - greater.alwaysTrue
+                - notIdentical.alwaysTrue
+                - nullCoalesce.offset
+                - nullCoalesce.variable
+                - nullsafe.neverNull
+                - property.notFound
+                - property.onlyWritten
+            path: Modules/Order/app/Services/OrderCreationService.php
+
