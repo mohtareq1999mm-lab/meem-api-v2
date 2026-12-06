@@ -8,6 +8,7 @@ use Modules\Order\Http\Controllers\Admin\GuestTrackingController;
 use Modules\Order\Http\Controllers\Admin\OrderCancellationController;
 use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
+use Modules\Order\Http\Controllers\CheckoutCallbackController;
 use Modules\Order\Http\Controllers\CheckoutController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
@@ -199,6 +200,13 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
     Route::post('checkout', [GuestCheckoutController::class, 'checkout'])
         ->middleware(GuestSurface::CHECKOUT->middleware())
         ->name('api.guest.checkout');
+});
+
+// B8i6f payment callbacks (legacy routes/api.php lines 146-147): the gateway's customer redirect.
+// Public, GET or POST, throttled separately from the webhooks.
+Route::prefix('v1')->middleware(['api', 'throttle:payment-callback'])->group(function () {
+    Route::match(['get', 'post'], 'checkout/callback', [CheckoutCallbackController::class, 'checkoutCallback'])->name('api.checkout.callback');
+    Route::match(['get', 'post'], 'checkout/error-callback', [CheckoutCallbackController::class, 'checkoutErrorCallback'])->name('api.checkout.errorCallback');
 });
 
 // B8i6e3 payment webhooks (legacy routes/api.php lines 148-162): provider-signed, public, throttled.

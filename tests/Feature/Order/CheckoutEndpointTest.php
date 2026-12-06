@@ -217,15 +217,17 @@ it('opens a pending cashier transaction for a pay-at-cashier order', function ()
         ->and($transaction->status)->toBe('pending');
 });
 
-it('stops an online checkout at the documented gateway seam', function () {
+it('fails an online checkout closed when the gateway has no keys', function () {
     $user = chkUser();
     Sanctum::actingAs($user, ['*'], 'sanctum');
     chkCart($user, chkProduct());
     $governorate = chkGovernorate();
 
+    // B8i6f: the online branch now dispatches through handleOnlinePayment. With no gateway
+    // secrets the registry gate refuses before any provider call and answers 422.
     $this->postJson('/api/v1/checkout', chkPayload($governorate, ['payment_method' => 'online']))
-        ->assertStatus(501)
-        ->assertJsonPath('message', __('checkout.online_payment_pending'));
+        ->assertStatus(422)
+        ->assertJsonPath('message', __('message.ERROR.PAYMENT_GATEWAY_UNAVAILABLE'));
 
     // The order itself is created exactly as legacy does before it dispatches the gateway.
     expect(Order::query()->where('user_id', $user->id)->count())->toBe(1)

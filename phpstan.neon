@@ -429,3 +429,26 @@ parameters:
                 - arrayValues.list
                 - property.notFound
             path: Modules/Order/app/Http/Controllers/PaymentWebhookController.php
+
+        # Parity port of the two customer payment callbacks (B8i6f): the legacy defensive shapes are kept
+        # verbatim — the redundant is_string() narrowing after the paymentReference() guard, the nullsafe
+        # order/user reads, the always-true status comparisons, and the Eloquent-model argument the legacy
+        # helpers pass straight into completeLocked(). Behaviour pinned by
+        # tests/Feature/Payment/CheckoutCallbackTest.php (docs/specs/remaining/tickets/B8i6f-checkout-callbacks.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - nullsafe.neverNull
+                - ternary.alwaysTrue
+                - notIdentical.alwaysTrue
+                - argument.type
+            path: Modules/Order/app/Http/Controllers/CheckoutCallbackController.php
+
+        # D-05 zero-value completion (B8i6f): the legacy RuntimeException catch is kept verbatim even though
+        # ZeroValueOrderCompletionService documents no @throws; the service does throw for an unsettleable
+        # order, and dropping the catch would turn a 422 into a 500. See
+        # docs/specs/remaining/tickets/B8i6f-checkout-callbacks.md.
+        -
+            identifiers:
+                - catch.neverThrown
+            path: Modules/Order/app/Http/Controllers/CheckoutController.php
