@@ -373,7 +373,7 @@ class DashboardService
                     ->count('user_id');
             }
 
-            $monthlyGrowth = User::where('type', UserType::USER->value)
+            $monthlyGrowth = User::withoutGlobalScope('order')->where('type', UserType::USER->value)
                 ->select(
                     DB::raw($this->dateFormat('%Y-%m').' as month'),
                     DB::raw('COUNT(*) as count')
