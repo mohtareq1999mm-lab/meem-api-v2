@@ -315,6 +315,13 @@ parameters:
                 - notIdentical.alwaysTrue
                 - function.alreadyNarrowedType
             path: Modules/Marketing/app/Services/PromotionService.php
+        # Parity port of the legacy coupon eligibility engine (B8i3b1): the engine reads the User model's
+        # magic email/created_at columns exactly as legacy does. Behaviour is pinned by
+        # tests/Feature/Marketing/CouponEligibilityEngineTest.php (docs/specs/remaining/tickets/B8i3b1-coupon-eligibility-engine.md).
+        -
+            identifier: property.notFound
+            path: Modules/Marketing/app/Services/Coupon/Eligibility/EligibilityEngine.php
+
 
 
 
