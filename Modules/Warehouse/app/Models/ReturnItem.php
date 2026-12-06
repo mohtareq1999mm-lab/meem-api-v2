@@ -4,10 +4,28 @@ namespace Modules\Warehouse\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Modules\Order\Models\OrderProduct;
 use Modules\Product\Models\Product;
 
 // Parity port of App\Models\Fulfillment\ReturnItem (legacy app/Models/Fulfillment/ReturnItem.php lines 1-97).
+/**
+ * @property int $id
+ * @property int $return_request_id
+ * @property int $order_item_id
+ * @property int $product_id
+ * @property int|null $fulfillment_item_id
+ * @property int $quantity_returned
+ * @property int $quantity_approved
+ * @property int $quantity_restocked
+ * @property string $condition
+ * @property string|null $inspection_notes
+ * @property int|null $restocked_location_id
+ * @property int|null $product_location_id
+ * @property Carbon|null $inspected_at
+ * @property Carbon|null $restocked_at
+ * @property array<string,mixed>|null $metadata
+ */
 class ReturnItem extends Model
 {
     protected $fillable = [

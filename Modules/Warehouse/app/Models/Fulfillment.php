@@ -5,11 +5,37 @@ namespace Modules\Warehouse\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Modules\Order\Models\Order;
 use Modules\Order\Models\Shipment;
 use Modules\Users\Models\User;
 
 // Parity port of App\Models\Fulfillment\Fulfillment (legacy app/Models/Fulfillment/Fulfillment.php lines 1-173).
+/**
+ * @property int $id
+ * @property int $order_id
+ * @property int $warehouse_id
+ * @property int|null $warehouse_workflow_version_id
+ * @property string|null $warehouse_code
+ * @property string|null $warehouse_name
+ * @property string $fulfillment_number
+ * @property string|null $idempotency_key
+ * @property string $status
+ * @property string $priority
+ * @property int|null $assigned_to
+ * @property Carbon|null $picking_started_at
+ * @property Carbon|null $picking_completed_at
+ * @property Carbon|null $packing_started_at
+ * @property Carbon|null $packing_completed_at
+ * @property Carbon|null $ready_to_ship_at
+ * @property Carbon|null $shipped_at
+ * @property Carbon|null $delivered_at
+ * @property Carbon|null $cancelled_at
+ * @property int|null $cancelled_by
+ * @property string|null $cancel_source
+ * @property string|null $notes
+ * @property array<string,mixed>|null $metadata
+ */
 class Fulfillment extends Model
 {
     protected $fillable = [

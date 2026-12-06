@@ -5,9 +5,26 @@ namespace Modules\Warehouse\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Modules\Users\Models\User;
 
 // Parity port of App\Models\Fulfillment\FulfillmentBatch (legacy app/Models/Fulfillment/FulfillmentBatch.php lines 1-93).
+/**
+ * @property int $id
+ * @property int $warehouse_id
+ * @property string $batch_number
+ * @property string|null $idempotency_key
+ * @property string $status
+ * @property string $type
+ * @property int|null $assigned_to
+ * @property Carbon|null $started_at
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $cancelled_at
+ * @property int $total_items
+ * @property int $picked_items
+ * @property string|null $notes
+ * @property array<string,mixed>|null $metadata
+ */
 class FulfillmentBatch extends Model
 {
     protected $fillable = [

@@ -4,11 +4,27 @@ namespace Modules\Warehouse\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Modules\Order\Models\OrderProduct;
 use Modules\Product\Models\Product;
 use Modules\Product\Models\ProductVariant;
 
 // Parity port of App\Models\Fulfillment\FulfillmentItem (legacy app/Models/Fulfillment/FulfillmentItem.php lines 1-87).
+/**
+ * @property int $id
+ * @property int $fulfillment_id
+ * @property int $order_item_id
+ * @property int $product_id
+ * @property int|null $product_variant_id
+ * @property int|null $product_location_id
+ * @property float $quantity
+ * @property float $quantity_picked
+ * @property string $status
+ * @property Carbon|null $picked_at
+ * @property Carbon|null $packed_at
+ * @property string|null $notes
+ * @property array<string,mixed>|null $metadata
+ */
 class FulfillmentItem extends Model
 {
     protected $fillable = [

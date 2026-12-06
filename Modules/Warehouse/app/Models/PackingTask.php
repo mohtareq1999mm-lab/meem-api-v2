@@ -5,10 +5,27 @@ namespace Modules\Warehouse\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Modules\Order\Models\Shipment;
 use Modules\Users\Models\User;
 
 // Parity port of App\Models\Fulfillment\PackingTask (legacy app/Models/Fulfillment/PackingTask.php lines 1-97).
+/**
+ * @property int $id
+ * @property int $fulfillment_id
+ * @property int|null $packing_station_id
+ * @property int|null $assigned_to
+ * @property string $status
+ * @property Carbon|null $assigned_at
+ * @property Carbon|null $started_at
+ * @property Carbon|null $packed_at
+ * @property Carbon|null $verified_at
+ * @property string|null $weight
+ * @property array<string,mixed>|null $dimensions
+ * @property array<int,mixed>|null $package_materials
+ * @property string|null $notes
+ * @property array<string,mixed>|null $metadata
+ */
 class PackingTask extends Model
 {
     protected $fillable = [

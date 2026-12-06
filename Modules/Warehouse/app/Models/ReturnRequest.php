@@ -6,11 +6,38 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Modules\Order\Models\Order;
 use Modules\Order\Models\Shipment;
 use Modules\Users\Models\User;
 
 // Parity port of App\Models\Fulfillment\ReturnRequest (legacy app/Models/Fulfillment/ReturnRequest.php lines 1-161).
+/**
+ * @property int $id
+ * @property string $return_number
+ * @property int $order_id
+ * @property int|null $fulfillment_id
+ * @property int|null $shipment_id
+ * @property int $warehouse_id
+ * @property int $customer_id
+ * @property string $status
+ * @property string|null $reason
+ * @property string|null $customer_notes
+ * @property string|null $admin_notes
+ * @property int|null $requested_by
+ * @property int|null $approved_by
+ * @property int|null $inspected_by
+ * @property Carbon|null $requested_at
+ * @property Carbon|null $approved_at
+ * @property Carbon|null $rejected_at
+ * @property Carbon|null $received_at
+ * @property Carbon|null $inspected_at
+ * @property Carbon|null $restocked_at
+ * @property Carbon|null $completed_at
+ * @property array<int,mixed>|null $images
+ * @property array<string,mixed>|null $metadata
+ * @property array<string,mixed>|null $provider_return_metadata
+ */
 class ReturnRequest extends Model
 {
     use SoftDeletes;

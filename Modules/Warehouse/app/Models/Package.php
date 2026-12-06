@@ -5,8 +5,23 @@ namespace Modules\Warehouse\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 // Parity port of App\Models\Fulfillment\Package (legacy app/Models/Fulfillment/Package.php lines 1-58).
+/**
+ * @property int $id
+ * @property int $fulfillment_id
+ * @property int|null $order_id
+ * @property int|null $packing_task_id
+ * @property string $package_number
+ * @property string|null $barcode
+ * @property string $status
+ * @property string|null $weight
+ * @property array<string,mixed>|null $dimensions
+ * @property string|null $notes
+ * @property Carbon|null $sealed_at
+ * @property Carbon|null $handed_off_at
+ */
 class Package extends Model
 {
     public const STATUS_OPEN = 'open';

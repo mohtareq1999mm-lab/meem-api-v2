@@ -4,9 +4,30 @@ namespace Modules\Warehouse\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Modules\Users\Models\User;
 
 // Parity port of App\Models\Fulfillment\PickingTask (legacy app/Models/Fulfillment/PickingTask.php lines 1-94).
+/**
+ * @property int $id
+ * @property int|null $batch_id
+ * @property int $fulfillment_item_id
+ * @property int|null $order_id
+ * @property int|null $order_item_id
+ * @property int $product_location_id
+ * @property float $quantity_to_pick
+ * @property float $quantity_picked
+ * @property string $status
+ * @property int $sequence
+ * @property Carbon|null $picked_at
+ * @property int|null $claimed_by
+ * @property Carbon|null $claimed_at
+ * @property Carbon|null $claim_expires_at
+ * @property int $op_seq
+ * @property array<int,mixed>|null $scan_log
+ * @property string|null $notes
+ * @property array<string,mixed>|null $metadata
+ */
 class PickingTask extends Model
 {
     protected $fillable = [

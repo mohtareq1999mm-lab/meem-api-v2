@@ -8,6 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Users\Models\User;
 
 // Parity port of App\Models\Fulfillment\PackingStation (legacy app/Models/Fulfillment/PackingStation.php lines 1-54).
+/**
+ * @property int $id
+ * @property int $warehouse_id
+ * @property string $code
+ * @property string $name
+ * @property string $status
+ * @property int|null $assigned_to
+ * @property int|null $daily_capacity
+ * @property array<string,mixed>|null $metadata
+ */
 class PackingStation extends Model
 {
     protected $fillable = [
