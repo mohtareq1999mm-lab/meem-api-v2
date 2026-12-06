@@ -6,8 +6,23 @@ use App\Services\Pricing\ProductPricingService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * @property int $id
+ * @property int $product_id
+ * @property string $sku
+ * @property float|null $price
+ * @property float|null $sale_price
+ * @property int|null $stock_quantity
+ * @property int|null $quantity
+ * @property int|null $reserved_quantity
+ * @property int|null $sold_quantity
+ * @property bool $in_stock
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class ProductVariant extends Model
 {
     protected $appends = ['current_price', 'sale_price', 'final_price'];

@@ -167,7 +167,6 @@ parameters:
             identifier: property.notFound
             paths:
                 - Modules/Product/app/Models/Product.php
-                - Modules/Product/app/Models/ProductVariant.php
                 - app/Services/Pricing/ProductPricingService.php
                 - app/Services/Tax/ProductTaxPresenter.php
         # Parity port of the legacy storefront product reads (K6b): the service keeps the legacy

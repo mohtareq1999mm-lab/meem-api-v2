@@ -9,6 +9,7 @@ use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
+use Modules\Order\Http\Controllers\Guest\GuestCartController;
 use Modules\Order\Http\Controllers\Guest\GuestMobileSessionController;
 use Modules\Order\Http\Controllers\Guest\GuestSessionController;
 use Modules\Order\Http\Controllers\OrderFlowController;
@@ -139,4 +140,23 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
     Route::delete('mobile/session', [GuestMobileSessionController::class, 'destroy'])
         ->middleware(GuestSurface::MOBILE_SESSION->middleware())
         ->name('api.guest.mobile.session.revoke');
+
+    // Guest cart (B8h2): ownership comes from the verified credential only. Reads resolve lazily with no
+    // identity; writes REQUIRE an existing session — a write must never mint one.
+    Route::get('cart', [GuestCartController::class, 'show'])
+        ->middleware(GuestSurface::CART_READ->middleware())
+        ->name('api.guest.cart.show');
+    Route::post('cart/items', [GuestCartController::class, 'store'])
+        ->middleware(GuestSurface::CART_WRITE->middleware())
+        ->name('api.guest.cart.store');
+    Route::put('cart/items', [GuestCartController::class, 'update'])
+        ->middleware(GuestSurface::CART_WRITE->middleware())
+        ->name('api.guest.cart.update');
+    Route::delete('cart/items/{itemId}', [GuestCartController::class, 'destroyItem'])
+        ->whereNumber('itemId')
+        ->middleware(GuestSurface::CART_WRITE->middleware())
+        ->name('api.guest.cart.item.destroy');
+    Route::delete('cart', [GuestCartController::class, 'destroy'])
+        ->middleware(GuestSurface::CART_WRITE->middleware())
+        ->name('api.guest.cart.destroy');
 });
