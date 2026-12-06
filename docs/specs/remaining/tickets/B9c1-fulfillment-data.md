@@ -68,3 +68,10 @@ quantity and scopes, batch progress/completion, the single picking-task model wi
 denormalization, packing station/task/package/package-item wiring plus the `(package_id, fulfillment_item_id)`
 unique, the shipment back-links, the return lifecycle helpers and return-item conditions, and every fulfillment
 relation resolving to a real model.
+
+## Ripple
+
+`tests/Feature/Order/OrderTransitionConsequencesTest.php` asserted the documented fulfillment-cascade seam was
+inert because "no fulfillments table in v2 yet". The table now exists, so that test asserts the current truth
+instead: the order cancel still commits and `OrderDomainConsequences::fulfillmentsCancelled()` logs its
+"not yet ported" warning. The real cascade replaces that hook in B9c2.

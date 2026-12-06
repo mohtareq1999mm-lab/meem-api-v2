@@ -7,6 +7,7 @@ use App\Enums\ItemType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Modules\Invoice\Services\InvoiceService;
 use Modules\Marketing\Exceptions\CouponConsumptionException;
 use Modules\Marketing\Models\Coupon;
@@ -288,12 +289,18 @@ it('asks the invoice service for the invoice only when leaving pending', functio
     expect($order->fresh()->status)->toBe('processing');
 });
 
-it('leaves a fulfillment cascade warning only when the fulfillment table exists', function () {
+it('leaves a fulfillment cascade warning once the fulfillment table exists', function () {
     $order = otscOrder();
 
-    // No fulfillments table in v2 yet: the documented seam stays inert and the cancel still commits.
+    // B9c1 created the fulfillments table; the cascade itself lands in B9c2, so the seam warns and the
+    // cancel still commits.
+    Log::spy();
     otscService()->cancelByStaff($order, TransitionActor::system(), 'seam check');
 
     expect($order->fresh()->status)->toBe('cancelled')
-        ->and(DB::getSchemaBuilder()->hasTable('fulfillments'))->toBeFalse();
+        ->and(DB::getSchemaBuilder()->hasTable('fulfillments'))->toBeTrue();
+
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn ($message) => is_string($message) && str_contains($message, 'fulfillment cascade'))
+        ->once();
 });
