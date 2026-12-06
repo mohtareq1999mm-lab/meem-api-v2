@@ -58,7 +58,9 @@ it('models the 3-vs-2 decimal split for gateway amounts', function () {
 it('resolves the order currency from the catalog snapshot first, then the order currency', function () {
     $resolver = app(PaymentCurrencyResolver::class);
 
-    $snapshot = payOrder(['catalog_currency_code' => ' kwd ', 'currency_code' => 'USD']);
+    // The column is CHAR(3) on MySQL, so the snapshot is exercised through casing (MySQL strict mode
+    // rejects the padded ' kwd ' value sqlite would accept); trim() itself is legacy-verbatim code.
+    $snapshot = payOrder(['catalog_currency_code' => 'kwd', 'currency_code' => 'USD']);
     expect($resolver->forOrder($snapshot))->toBe('KWD');
 
     $orderCurrency = payOrder(['catalog_currency_code' => null, 'currency_code' => 'egp']);
