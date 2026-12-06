@@ -8,6 +8,7 @@ use Modules\Order\Http\Controllers\Admin\GuestTrackingController;
 use Modules\Order\Http\Controllers\Admin\OrderCancellationController;
 use Modules\Order\Http\Controllers\AdminOrderStatusController;
 use Modules\Order\Http\Controllers\CartController;
+use Modules\Order\Http\Controllers\CheckoutController;
 use Modules\Order\Http\Controllers\FlowDefinitionController;
 use Modules\Order\Http\Controllers\FlowInputController;
 use Modules\Order\Http\Controllers\Guest\GuestCartController;
@@ -191,4 +192,17 @@ Route::prefix('v1/guest')->middleware(['api', 'guest.origin'])->group(function (
         ->whereNumber('orderId')
         ->middleware(GuestSurface::ORDER_RESEND->middleware())
         ->name('api.guest.orders.resend-tracking-link');
+});
+
+// B8i5 checkout doors (legacy routes/api.php lines 273-283): authenticated + throttled.
+// F-1 hardening: manual payment confirmation requires payments.mark_paid, never update-order-status.
+Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'throttle:authenticated'])->group(function () {
+    Route::get('checkout/promotions', [CheckoutController::class, 'eligiblePromotions'])->name('api.checkout.promotions');
+    Route::post('checkout', [CheckoutController::class, 'checkout'])->name('api.checkout');
+    Route::post('checkout/cod/{orderId}/mark-paid', [CheckoutController::class, 'markCodAsPaid'])
+        ->middleware(['permission:'.Permission::PAYMENTS_MARK_PAID])
+        ->name('api.checkout.cod.mark-paid');
+    Route::post('checkout/cashier/{orderId}/mark-paid', [CheckoutController::class, 'markCashierPaid'])
+        ->middleware(['permission:'.Permission::PAYMENTS_MARK_PAID])
+        ->name('api.checkout.cashier.mark-paid');
 });
