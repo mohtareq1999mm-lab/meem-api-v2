@@ -386,7 +386,14 @@ it('fails closed when the order currency is missing or the order cannot be resol
 
 it('fails closed on an amount that cannot be read without guessing precision', function () {
     $order = pcmOrder(['payment_method' => 'cod']);
-    pcmTransaction($order, ['status' => 'paid', 'amount' => 100.123, 'gateway_transaction_id' => 'prov-prec']);
+    // transactions.amount is DECIMAL(10,2) (MySQL rounds a third decimal), so the unreadable amount is
+    // carried by the JSON refund ledger, which stores it untouched.
+    pcmTransaction($order, [
+        'status' => 'paid',
+        'amount' => 100,
+        'gateway_transaction_id' => 'prov-prec',
+        'gateway_response' => ['_refunds' => [['id' => 1, 'amount' => 15.123, 'currency' => 'EGP']]],
+    ]);
 
     expect(fn () => pcmAmounts()->forOrder($order))
         ->toThrow(CodAmountEvidenceException::class, __('cod_amount.invalid_amount'));
