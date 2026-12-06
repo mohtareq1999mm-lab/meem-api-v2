@@ -1,7 +1,7 @@
 <?php
 
-// Parity port of legacy app/Exceptions/Handler.php (468 lines). Deviation: the GuestSessionRejection branch
-// and the guest `code` key are not ported here; they come with the guest module.
+// Parity port of legacy app/Exceptions/Handler.php (468 lines), including the GuestSessionRejection branch and
+// the additive guest `code` key (ported with B8h1).
 
 namespace App\Exceptions;
 
@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Exceptions\GuardDoesNotMatch;
 use Spatie\Permission\Exceptions\PermissionAlreadyExists;
@@ -104,6 +105,7 @@ class Handler extends ExceptionHandler
         $message = __('message.ERROR.INTERNAL');
         $errors = [];
         $data = [];
+        $guestErrorCode = null;
 
         // One renderer for typed business rejections (cart Eligibility, guest
         // cart rules, future typed domains). Controllers never build these
@@ -195,6 +197,15 @@ class Handler extends ExceptionHandler
             $errors = $exception->validator->errors()->toArray();
         }
         // Handle HttpException (includes various HTTP status codes)
+        // Guest credential/session rejections (B8h1): the raw translation key is rendered here and the
+        // approved machine-readable code rides along as an additive `code` key.
+        elseif ($exception instanceof GuestSessionRejection) {
+            $statusCode = $exception->getStatusCode();
+            $guestErrorCode = $exception->guestCode()?->value;
+            $messageKey = $exception->messageKey();
+            $message = Lang::has($messageKey) ? __($messageKey) : __('message.ERROR.HTTP_EXCEPTION');
+        }
+        // Handle HttpException (includes various HTTP status codes)
         elseif ($exception instanceof HttpException) {
             $statusCode = $exception->getStatusCode();
             $message = $this->translateHttpMessage($exception->getMessage());
@@ -244,6 +255,12 @@ class Handler extends ExceptionHandler
 
         if (! empty($data)) {
             $responseData['data'] = $data;
+        }
+
+        // Guest machine-readable error codes (A10): additive `code` key for credential_conflict (401) and
+        // mobile_session_exists (409) only.
+        if ($guestErrorCode !== null) {
+            $responseData['code'] = $guestErrorCode;
         }
 
         return response()->json($responseData, $statusCode);
