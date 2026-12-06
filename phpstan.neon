@@ -463,3 +463,15 @@ parameters:
                 - property.notFound
                 - argument.unresolvableType
             path: Modules/Order/app/Services/Dashboard/DashboardService.php
+
+        # Parity port of the admin analytics controllers (B7b): legacy's authorizeAdmin() chains
+        # method_exists()/can() probes that Larastan can already resolve for the v2 User model, and the export
+        # controller repeats the same chain. The authorization outcome is pinned by
+        # tests/Feature/Analytics/AnalyticsEndpointsTest.php (docs/specs/remaining/tickets/B7b-analytics.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+            paths:
+                - Modules/Order/app/Http/Controllers/AnalyticsController.php
+                - Modules/Order/app/Http/Controllers/AnalyticsExportController.php
+                - Modules/Order/app/Services/Analytics/OrderAnalyticsService.php
