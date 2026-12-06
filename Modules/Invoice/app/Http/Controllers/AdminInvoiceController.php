@@ -13,9 +13,11 @@ use Modules\Invoice\Http\Requests\CorrectInvoiceRequest;
 use Modules\Invoice\Http\Requests\DebitNoteRequest;
 use Modules\Invoice\Http\Resources\AdminInvoiceCollection;
 use Modules\Invoice\Http\Resources\AdminInvoiceResource;
+use Modules\Invoice\Jobs\GenerateInvoicePdfJob;
 use Modules\Invoice\Models\Invoice;
 use Modules\Invoice\Services\DebitNoteService;
 use Modules\Invoice\Services\InvoiceService;
+use Modules\Invoice\Services\InvoiceTimelineService;
 use RuntimeException;
 
 /**
@@ -31,6 +33,7 @@ class AdminInvoiceController extends Controller
 
     public function __construct(
         private InvoiceService $invoiceService,
+        private InvoiceTimelineService $timelineService,
         private DebitNoteService $debitNoteService,
     ) {}
 
@@ -159,5 +162,29 @@ class AdminInvoiceController extends Controller
         );
 
         return $this->apiResponse(DEBIT_NOTE_ISSUED_SUCCESSFULLY, 201, true, $debitNote);
+    }
+
+    public function regenerate(int $id): JsonResponse
+    {
+        $invoice = Invoice::query()->findOrFail($id);
+
+        if (! in_array($invoice->status, ['failed', 'ready', 'generated'], true)) {
+            return $this->apiResponse(ERROR_ADDING_ITEMS_TO_ORDER, 422, false);
+        }
+
+        $invoice->update([
+            'status' => 'pdf_generating',
+            'generation_attempts' => $invoice->generation_attempts + 1,
+            'last_generation_error' => null,
+        ]);
+
+        $this->timelineService->recordPdfRegenerated($invoice);
+
+        GenerateInvoicePdfJob::dispatch($invoice);
+
+        return $this->apiResponse(FETCH_DATA_SUCCESSFULLY, 200, true, [
+            'invoice_id' => $invoice->id,
+            'status' => 'pdf_generating',
+        ]);
     }
 }

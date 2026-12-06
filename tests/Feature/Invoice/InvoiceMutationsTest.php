@@ -6,6 +6,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Modules\Invoice\Events\InvoiceCreated;
 use Modules\Invoice\Models\CreditNote;
@@ -69,6 +70,9 @@ function invmActing(array $permissions): User
 
 function invmInvoice(?User $user = null): Invoice
 {
+    // Generation queues the PDF job; the test queue would run it inline and flip the status.
+    Queue::fake();
+
     static $seq = 0;
     $seq++;
 

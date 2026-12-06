@@ -6,6 +6,7 @@
 // lines 332-348).
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -101,6 +102,9 @@ function inveOrder(User $user, array $attributes = []): Order
 
 function inveInvoice(?User $user = null, array $attributes = []): Invoice
 {
+    // Generation queues the PDF job; the test queue would run it inline and flip the status.
+    Queue::fake();
+
     $user ??= inveCustomer();
 
     $order = inveOrder($user);

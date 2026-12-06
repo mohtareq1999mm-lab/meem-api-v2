@@ -34,6 +34,10 @@ Route::prefix('v1/invoices')->middleware(['auth:sanctum', 'lang'])->group(functi
     Route::get('verify/{uuid}', [CustomerInvoiceController::class, 'verify'])
         ->middleware('throttle:5,1')
         ->name('api.invoices.verify');
+    Route::post('{id}/regenerate', [AdminInvoiceController::class, 'regenerate'])
+        ->whereNumber('id')
+        ->middleware('permission:'.Permission::REGENERATE_INVOICE)
+        ->name('api.invoices.regenerate');
     Route::post('{id}/correct', [AdminInvoiceController::class, 'correct'])
         ->whereNumber('id')
         ->middleware('permission:'.Permission::CORRECT_INVOICE)
