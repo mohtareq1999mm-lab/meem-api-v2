@@ -377,3 +377,11 @@ parameters:
                 - function.impossibleType
                 - return.unusedType
             path: app/Services/Gateway/StripeGateway.php
+
+        # Parity port of the PayPal adapter (B8i6c4): SDK_SUPPORTED_CURRENCIES mirrors the SDK's currency
+        # allowlist as documentation of why supportsCurrency() stays config-driven (see the docblock); it is
+        # intentionally not referenced at runtime. Behaviour pinned by tests/Feature/Payment/PayPalGatewayTest.php
+        # (docs/specs/remaining/tickets/B8i6c4-paypal.md).
+        -
+            identifier: classConstant.unused
+            path: app/Services/Gateway/PayPalGateway.php
