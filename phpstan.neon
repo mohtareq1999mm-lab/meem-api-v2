@@ -55,13 +55,6 @@ parameters:
                 - nullsafe.neverNull
             paths:
                 - Modules/*/app/Http/Resources/*
-        # Parity ports: the shipping repositories read legacy magic attributes
-        # (ShippingPrice::$governorate_id, Settings::$options, Governorate::$is_fast_shipping_enabled)
-        # because the legacy models keep no @property docblocks.
-        -
-            identifier: property.notFound
-            paths:
-                - Modules/Shipping/app/Repositories/*
         # Parity port: legacy notification calls env() in toMail and keeps a redundant ?? .
         -
             identifiers:
@@ -283,6 +276,3 @@ parameters:
         -
             identifier: property.notFound
             path: Modules/Geo/app/Http/Controllers/GeneralCountryController.php
-        -
-            identifier: property.notFound
-            path: Modules/Geo/app/Http/Controllers/GeneralGovernorateController.php
