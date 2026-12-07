@@ -50,26 +50,41 @@ class FulfillmentItem extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Fulfillment, $this>
+     */
     public function fulfillment(): BelongsTo
     {
         return $this->belongsTo(Fulfillment::class);
     }
 
+    /**
+     * @return BelongsTo<OrderProduct, $this>
+     */
     public function orderItem(): BelongsTo
     {
         return $this->belongsTo(OrderProduct::class, 'order_item_id');
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /**
+     * @return BelongsTo<ProductVariant, $this>
+     */
     public function productVariant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class);
     }
 
+    /**
+     * @return BelongsTo<ProductLocation, $this>
+     */
     public function productLocation(): BelongsTo
     {
         return $this->belongsTo(ProductLocation::class);
