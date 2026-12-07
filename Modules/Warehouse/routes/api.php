@@ -6,6 +6,7 @@ use Modules\Warehouse\Http\Controllers\BarcodeScanController;
 use Modules\Warehouse\Http\Controllers\FulfillmentController;
 use Modules\Warehouse\Http\Controllers\InventoryController;
 use Modules\Warehouse\Http\Controllers\LocationController;
+use Modules\Warehouse\Http\Controllers\PickingController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
 use Modules\Warehouse\Http\Controllers\WarehouseWorkflowController;
 use Modules\Warehouse\Http\Controllers\WarehouseWorkflowSwitchController;
@@ -85,8 +86,8 @@ Route::prefix('v1/admin/inventory')->middleware(['api', 'auth:sanctum', 'throttl
 
 /*
  * B9c8b fulfillments: legacy packages/marvel/src/Rest/Routes.php lines 639-646 (verbatim URLs, gates and names).
- * `{id}/create-tasks` and `{id}/complete-picking` belong to PickingController and land with the
- * picking-tasks group in B9c9, as does `admin/fulfillment-items/{id}/assign-placement` (line 648-650).
+ * `{id}/create-tasks` and `{id}/complete-picking` land in B9c9 with PickingController (lines 646-647),
+ * as does `admin/fulfillment-items/{id}/assign-placement` (line 648-650).
  */
 Route::prefix('v1/admin/fulfillments')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
     Route::get('/', [FulfillmentController::class, 'index'])->middleware('permission:'.Permission::FULFILLMENTS_INDEX)->name('api.admin.fulfillments.index');
@@ -94,4 +95,28 @@ Route::prefix('v1/admin/fulfillments')->middleware(['api', 'auth:sanctum', 'thro
     Route::get('{id}', [FulfillmentController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_SHOW)->name('api.admin.fulfillments.show');
     Route::post('{id}/cancel', [FulfillmentController::class, 'cancel'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENT_CANCEL)->name('api.admin.fulfillments.cancel');
     Route::post('{id}/assign', [FulfillmentController::class, 'assign'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_ASSIGN)->name('api.admin.fulfillments.assign');
+    Route::post('{id}/create-tasks', [PickingController::class, 'createTasks'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_CREATE_TASKS)->name('api.admin.fulfillments.create-tasks');
+    Route::post('{id}/complete-picking', [PickingController::class, 'completePicking'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_COMPLETE_PICKING)->name('api.admin.fulfillments.complete-picking');
+});
+
+/*
+ * B9c9 fulfillment items: legacy Routes.php 648-650 (placement hint on a single item).
+ */
+Route::prefix('v1/admin/fulfillment-items')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::post('{id}/assign-placement', [PickingController::class, 'assignPlacement'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENT_ITEMS_ASSIGN_PLACEMENT)->name('api.admin.fulfillment-items.assign-placement');
+});
+
+/*
+ * B9c9 picking tasks: legacy packages/marvel/src/Rest/Routes.php lines 653-661 (verbatim URLs, gates and names).
+ * P9-4.1 reads and P9-4.2 commands; every command resolves its warehouse through the task, never the request.
+ */
+Route::prefix('v1/admin/picking-tasks')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [PickingController::class, 'index'])->middleware('permission:'.Permission::PICKING_TASKS_INDEX)->name('api.admin.picking-tasks.index');
+    Route::get('{id}', [PickingController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_SHOW)->name('api.admin.picking-tasks.show');
+    Route::post('{id}/claim', [PickingController::class, 'claim'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_CLAIM)->name('api.admin.picking-tasks.claim');
+    Route::post('{id}/release', [PickingController::class, 'releaseClaim'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_RELEASE)->name('api.admin.picking-tasks.release');
+    Route::post('{id}/confirm', [PickingController::class, 'confirm'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_CONFIRM)->name('api.admin.picking-tasks.confirm');
+    Route::post('{id}/record-pick', [PickingController::class, 'recordPick'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_RECORD_PICK)->name('api.admin.picking-tasks.record-pick');
+    Route::post('{id}/skip', [PickingController::class, 'skip'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_SKIP)->name('api.admin.picking-tasks.skip');
+    Route::post('{id}/reallocate', [PickingController::class, 'reallocate'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_REALLOCATE)->name('api.admin.picking-tasks.reallocate');
 });
