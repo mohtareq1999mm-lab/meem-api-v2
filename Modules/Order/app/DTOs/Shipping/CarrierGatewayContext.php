@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Order\DTOs\Shipping;
 
-use Modules\Order\Enums\Shipping\CarrierCapability;
 use InvalidArgumentException;
+use Modules\Order\Enums\Shipping\CarrierCapability;
 
 /**
  * Non-secret resolution result handed to a carrier adapter.
@@ -43,7 +43,7 @@ final class CarrierGatewayContext
             throw new InvalidArgumentException('Carrier context has out-of-bounds timeout or retry settings.');
         }
         foreach ($verifiedCapabilities as $capability) {
-            if (!is_string($capability) || CarrierCapability::tryFrom($capability) === null) {
+            if (! is_string($capability) || CarrierCapability::tryFrom($capability) === null) {
                 throw new InvalidArgumentException('Carrier context contains an unknown capability.');
             }
         }

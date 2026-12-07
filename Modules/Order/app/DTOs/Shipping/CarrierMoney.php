@@ -16,7 +16,7 @@ final class CarrierMoney
         public readonly int $amountMinor,
         public readonly string $currency,
     ) {
-        if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+        if (! preg_match('/^[A-Z]{3}$/', $currency)) {
             throw new InvalidArgumentException('Carrier money requires a three-letter uppercase currency code.');
         }
     }

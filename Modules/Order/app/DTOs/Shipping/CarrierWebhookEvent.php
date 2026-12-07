@@ -61,7 +61,7 @@ final class CarrierWebhookEvent extends CarrierResult
             }
         }
         foreach ($redactedPayload as $name => $value) {
-            if (!is_string($name) || trim($name) === '' || (!is_scalar($value) && $value !== null)) {
+            if (! is_string($name) || trim($name) === '' || (! is_scalar($value) && $value !== null)) {
                 throw new InvalidArgumentException('Redacted carrier payload must contain only scalar fields.');
             }
         }

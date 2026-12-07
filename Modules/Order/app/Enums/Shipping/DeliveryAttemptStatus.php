@@ -28,7 +28,7 @@ enum DeliveryAttemptStatus: string
      * Pure taxonomy normalization: trim inputs, preserve invalid status text for
      * FormRequest validation, and strip reasons that must not be persisted.
      *
-     * @param array<string,mixed> $input
+     * @param  array<string,mixed>  $input
      * @return array{status:?string,failure_reason:?string}
      */
     public static function normalizeAttempt(array $input): array
