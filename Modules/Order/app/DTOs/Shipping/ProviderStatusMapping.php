@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Order\DTOs\Shipping;
 
-use App\Enums\ShipmentStatus;
+use Modules\Order\Enums\ShipmentStatus;
 use Modules\Order\Enums\Shipping\ProviderEventExceptionType;
 
 /**

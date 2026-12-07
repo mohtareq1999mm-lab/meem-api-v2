@@ -516,3 +516,23 @@ parameters:
                 - Modules/Order/app/Http/Controllers/AnalyticsController.php
                 - Modules/Order/app/Http/Controllers/AnalyticsExportController.php
                 - Modules/Order/app/Services/Analytics/OrderAnalyticsService.php
+
+        # Parity port of the legacy carrier layer (B9c12): the legacy code keeps
+        # defensive is_string()/is_array() guards on values its own PHPDoc already
+        # types, a `?->value ?? ...` read on the enum, and `$user?->name` off the
+        # Authenticatable contract. All kept line for line. Behaviour is pinned by
+        # tests/Feature/Order/CarrierProviderLayerTest.php
+        # (docs/specs/remaining/tickets/B9c12-carrier-provider-layer.md).
+        -
+            identifier: function.alreadyNarrowedType
+            paths:
+                - Modules/Order/app/DTOs/Shipping/*
+                - Modules/Order/app/Services/Shipment/*
+        -
+            identifier: nullsafe.neverNull
+            paths:
+                - Modules/Order/app/Enums/Shipping/*
+                - Modules/Order/app/Services/Shipment/*
+        -
+            identifier: property.notFound
+            path: Modules/Order/app/Services/Shipment/ProviderAssignmentService.php
