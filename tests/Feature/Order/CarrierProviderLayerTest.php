@@ -7,7 +7,9 @@
 // closed with CarrierConfigurationException.
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
 use Modules\Order\Enums\ShipmentStatus;
+use Modules\Order\Enums\Shipping\CarrierCapability;
 use Modules\Order\Enums\Shipping\ProviderEventExceptionType;
 use Modules\Order\Exceptions\CarrierConfigurationException;
 use Modules\Order\Exceptions\ProviderOverrideConflictException;
@@ -17,6 +19,7 @@ use Modules\Order\Models\ShipmentManualCorrection;
 use Modules\Order\Services\Shipment\CarrierGatewayFactory;
 use Modules\Order\Services\Shipment\CarrierStatusMapper;
 use Modules\Order\Services\Shipment\ProviderAssignmentService;
+use Modules\Order\Services\Shipment\Providers\InternalDeliveryGateway;
 use Modules\Order\Services\Shipment\ShipmentManualCorrectionService;
 use Modules\Order\Services\ShipmentService;
 use Modules\Order\ValueObjects\TransitionActor;
@@ -108,10 +111,11 @@ it('resolves the configured local provider with its mode, service level and mapp
         ->and($status['mapping_version_present'])->toBeTrue();
 });
 
-it('assigns the built-in internal provider by default and fails closed when no adapter can be built', function () {
+it('assigns the built-in internal provider by default and builds its local adapter', function () {
     // Shipped defaults: default_provider = internal, a local provider with no credentials and no
-    // outbound calls. Assignment resolves; building a gateway fails closed until the internal adapter
-    // lands with the shipment service methods (B9c13).
+    // outbound calls. Assignment resolves and the internal adapter is the built-in local delivery
+    // gateway (restored with the shipment service methods in B9c13); it still fails closed when a
+    // call names no domain row instead of inventing one.
     expect(config('shipping.default_provider'))->toBe('internal');
 
     $assignment = app(ProviderAssignmentService::class)->resolve();
@@ -120,8 +124,14 @@ it('assigns the built-in internal provider by default and fails closed when no a
         ->and($assignment['provider_mode'])->toBe('internal')
         ->and($assignment['service_level'])->toBe('standard');
 
-    expect(fn () => app(CarrierGatewayFactory::class)->make('internal'))
-        ->toThrow(CarrierConfigurationException::class);
+    $gateway = app(CarrierGatewayFactory::class)->make('internal');
+
+    expect($gateway)->toBeInstanceOf(InternalDeliveryGateway::class)
+        ->and($gateway->context()->mode)->toBe('internal')
+        ->and($gateway->capabilities())->toBe([CarrierCapability::CREATE_SHIPMENT, CarrierCapability::CANCEL_SHIPMENT]);
+
+    expect(fn () => $gateway->createShipment([]))
+        ->toThrow(InvalidArgumentException::class);
 });
 
 it('maps carrier statuses and keeps unknown and lost outcomes as exceptions', function () {
