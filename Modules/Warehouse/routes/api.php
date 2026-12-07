@@ -7,6 +7,9 @@ use Modules\Warehouse\Http\Controllers\BatchController;
 use Modules\Warehouse\Http\Controllers\FulfillmentController;
 use Modules\Warehouse\Http\Controllers\InventoryController;
 use Modules\Warehouse\Http\Controllers\LocationController;
+use Modules\Warehouse\Http\Controllers\PackageController;
+use Modules\Warehouse\Http\Controllers\PackingController;
+use Modules\Warehouse\Http\Controllers\PackingStationController;
 use Modules\Warehouse\Http\Controllers\PickingController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
 use Modules\Warehouse\Http\Controllers\WarehouseWorkflowController;
@@ -139,4 +142,37 @@ Route::prefix('v1/admin/batches')->middleware(['api', 'auth:sanctum', 'throttle:
     Route::post('{id}/cancel', [BatchController::class, 'cancel'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_CANCEL)->name('api.admin.batches.cancel');
     Route::post('{id}/retry', [BatchController::class, 'retry'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_RETRY)->name('api.admin.batches.retry');
     Route::post('{id}/confirm-location', [BatchController::class, 'confirmLocation'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_CONFIRM_LOCATION)->name('api.admin.batches.confirm-location');
+});
+
+/*
+ * B9c11 packing: legacy packages/marvel/src/Rest/Routes.php lines 676-706 (verbatim URLs, gates and names).
+ * `create-packing-tasks` is a literal segment on the fulfillments prefix, registered before the `{id}` routes.
+ */
+Route::prefix('v1/admin/fulfillments')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::post('create-packing-tasks', [PackingController::class, 'bulkCreateTasks'])->middleware('permission:'.Permission::FULFILLMENTS_CREATE_PACKING_TASKS)->name('api.admin.fulfillments.create-packing-tasks');
+    Route::post('{id}/create-packing-task', [PackingController::class, 'createTask'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_CREATE_PACKING_TASK)->name('api.admin.fulfillments.create-packing-task');
+});
+Route::prefix('v1/admin/packing-tasks')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [PackingController::class, 'index'])->middleware('permission:'.Permission::PACKING_TASKS_INDEX)->name('api.admin.packing-tasks.index');
+    Route::get('{id}', [PackingController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_TASKS_SHOW)->name('api.admin.packing-tasks.show');
+    Route::post('{id}/assign', [PackingController::class, 'assign'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_TASKS_ASSIGN)->name('api.admin.packing-tasks.assign');
+    Route::post('{id}/start', [PackingController::class, 'start'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_TASKS_START)->name('api.admin.packing-tasks.start');
+    Route::post('{id}/pack', [PackingController::class, 'pack'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_TASKS_PACK)->name('api.admin.packing-tasks.pack');
+    Route::post('{id}/verify', [PackingController::class, 'verify'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_TASKS_VERIFY)->name('api.admin.packing-tasks.verify');
+    Route::post('{id}/cancel', [PackingController::class, 'cancel'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_TASKS_CANCEL)->name('api.admin.packing-tasks.cancel');
+});
+Route::prefix('v1/admin/packing-stations')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [PackingStationController::class, 'index'])->middleware('permission:'.Permission::PACKING_STATIONS_INDEX)->name('api.admin.packing-stations.index');
+    Route::post('/', [PackingStationController::class, 'store'])->middleware('permission:'.Permission::PACKING_STATIONS_CREATE)->name('api.admin.packing-stations.store');
+    Route::get('{id}', [PackingStationController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_STATIONS_SHOW)->name('api.admin.packing-stations.show');
+    Route::put('{id}', [PackingStationController::class, 'update'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_STATIONS_UPDATE)->name('api.admin.packing-stations.update');
+    Route::delete('{id}', [PackingStationController::class, 'destroy'])->whereNumber('id')->middleware('permission:'.Permission::PACKING_STATIONS_DELETE)->name('api.admin.packing-stations.destroy');
+});
+Route::prefix('v1/admin/packages')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [PackageController::class, 'index'])->middleware('permission:'.Permission::PACKAGES_INDEX)->name('api.admin.packages.index');
+    Route::post('/', [PackageController::class, 'store'])->middleware('permission:'.Permission::PACKAGES_CREATE)->name('api.admin.packages.store');
+    Route::get('{id}', [PackageController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_SHOW)->name('api.admin.packages.show');
+    Route::post('{id}/add-item', [PackageController::class, 'addItem'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_ADD_ITEM)->name('api.admin.packages.add-item');
+    Route::post('{id}/seal', [PackageController::class, 'seal'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_SEAL)->name('api.admin.packages.seal');
+    Route::post('{id}/void', [PackageController::class, 'void'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_VOID)->name('api.admin.packages.void');
 });
