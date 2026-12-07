@@ -2,12 +2,14 @@
 
 namespace Modules\Order\Providers;
 
+use App\Contracts\Shipping\ShippingProviderPoller;
 use Modules\Order\Services\OrderDomainConsequences;
 use Modules\Order\Services\OrderTransitionConsequences;
 use Modules\Order\Services\Shipment\Outbox\CarrierCancellationOutboxProcessor;
 use Modules\Order\Services\Shipment\Outbox\CarrierCancellationOutboxReconciler;
 use Modules\Order\Services\Shipment\Outbox\ShippingOutboxProcessor;
 use Modules\Order\Services\Shipment\Outbox\ShippingOutboxReconciler;
+use Modules\Order\Services\Shipment\Providers\UnboundShippingProviderPoller;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class OrderServiceProvider extends ModuleServiceProvider
@@ -44,6 +46,11 @@ class OrderServiceProvider extends ModuleServiceProvider
         // The durable shipping outbox has exactly one production processor pair (legacy AppServiceProvider
         // bound the same two classes): provider cancellation intents and their provider-lookup reconciliation.
         $this->app->bind(ShippingOutboxProcessor::class, CarrierCancellationOutboxProcessor::class);
+
+        // #169: polling stays a no-op until a production poller is bound. The unbound default throws inside
+        // poll() (not at resolution) so the polling service can persist the error state and the scheduled
+        // command can report FAILURE.
+        $this->app->bind(ShippingProviderPoller::class, UnboundShippingProviderPoller::class);
         $this->app->bind(ShippingOutboxReconciler::class, CarrierCancellationOutboxReconciler::class);
     }
 }

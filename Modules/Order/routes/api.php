@@ -27,6 +27,7 @@ use Modules\Order\Http\Controllers\OrderStatusCatalogController;
 use Modules\Order\Http\Controllers\OrderStatusOptionsController;
 use Modules\Order\Http\Controllers\PaymentWebhookController;
 use Modules\Order\Http\Controllers\ShipmentController;
+use Modules\Order\Http\Controllers\ShippingWebhookController;
 
 /*
  * B8a cart: legacy packages/marvel/src/Rest/Routes.php lines 418-427 (verbatim URLs, middleware and verbs).
@@ -257,6 +258,15 @@ Route::prefix('v1')->middleware(['api', 'throttle:payment-webhook'])->group(func
     Route::post('checkout/webhooks/tabby', [PaymentWebhookController::class, 'tabby'])->name('api.checkout.webhooks.tabby');
     // Tamara: one-time registered in the partner portal; the HS256 tamaraToken is verified in both channels.
     Route::post('checkout/webhooks/tamara', [PaymentWebhookController::class, 'tamara'])->name('api.checkout.webhooks.tamara');
+});
+
+// B9c15 shipping webhooks (legacy routes/api.php lines 163-168): provider-signed, public, inbox-only.
+// The fail-closed provider/IP limiter lives inside the ingest service (limiter -> raw-body HMAC -> durable
+// inbox insert -> acknowledgement), so the route carries no throttle middleware, exactly as legacy.
+Route::prefix('v1')->middleware(['api'])->group(function () {
+    Route::post('shipping/webhooks/{provider}', [ShippingWebhookController::class, 'handle'])
+        ->where('provider', '[a-z0-9_-]+')
+        ->name('api.shipping.webhook');
 });
 
 // B8i5 checkout doors (legacy routes/api.php lines 273-283): authenticated + throttled.

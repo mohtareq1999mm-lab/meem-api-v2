@@ -553,3 +553,12 @@ parameters:
         -
             identifier: nullCoalesce.offset
             path: Modules/Order/app/Services/ShipmentService.php
+
+        # Parity port of the shipping polling service (B9c15): the legacy
+        # `finally { try { $lock->release(); } catch (\Throwable) {} }` guard
+        # cannot throw on the typed lock this framework version returns.
+        # Behaviour is pinned by tests/Feature/Order/ShippingWebhookTest.php
+        # (docs/specs/remaining/tickets/B9c15-carrier-webhooks-polling.md).
+        -
+            identifier: catch.neverThrown
+            path: Modules/Order/app/Services/Shipment/ShippingProviderPollingService.php
