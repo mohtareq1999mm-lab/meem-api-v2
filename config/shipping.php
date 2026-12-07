@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use App\Services\Shipment\Providers\InternalDeliveryGateway;
-use App\Services\Shipment\Providers\NullCarrierGateway;
+use Modules\Order\Services\Shipment\Providers\InternalDeliveryGateway;
+use Modules\Order\Services\Shipment\Providers\NullCarrierGateway;
 
 /*
  * Deployment-backed carrier configuration.
