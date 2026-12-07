@@ -200,6 +200,20 @@ class WarehouseAccess
             // Fall through to the home-warehouse check (fail-closed).
         }
 
+        // Global permission crosses warehouses. The first disjunct is the
+        // self-permission case (the gate above already proved the holder);
+        // both branches share the same fail-soft catch. Fail-closed: a
+        // missing permission row (e.g. minimal test seeders) denies instead
+        // of throwing PermissionDoesNotExist out of the authorization
+        // boundary.
+        try {
+            if ($permission === 'manage-warehouse' || $user->hasPermissionTo('manage-warehouse', 'api')) {
+                return true;
+            }
+        } catch (\Throwable) {
+            // Fall through to the home-warehouse check (fail-closed).
+        }
+
         // Otherwise the operation must be warehouse-scoped to home or assigned warehouses.
         if ($warehouseId === null) {
             return false;

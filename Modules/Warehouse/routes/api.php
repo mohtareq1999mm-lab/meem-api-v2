@@ -11,6 +11,8 @@ use Modules\Warehouse\Http\Controllers\PackageController;
 use Modules\Warehouse\Http\Controllers\PackingController;
 use Modules\Warehouse\Http\Controllers\PackingStationController;
 use Modules\Warehouse\Http\Controllers\PickingController;
+use Modules\Warehouse\Http\Controllers\ShipmentController;
+use Modules\Warehouse\Http\Controllers\ShippingProviderOverrideController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
 use Modules\Warehouse\Http\Controllers\WarehouseWorkflowController;
 use Modules\Warehouse\Http\Controllers\WarehouseWorkflowSwitchController;
@@ -175,4 +177,28 @@ Route::prefix('v1/admin/packages')->middleware(['api', 'auth:sanctum', 'throttle
     Route::post('{id}/add-item', [PackageController::class, 'addItem'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_ADD_ITEM)->name('api.admin.packages.add-item');
     Route::post('{id}/seal', [PackageController::class, 'seal'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_SEAL)->name('api.admin.packages.seal');
     Route::post('{id}/void', [PackageController::class, 'void'])->whereNumber('id')->middleware('permission:'.Permission::PACKAGES_VOID)->name('api.admin.packages.void');
+});
+
+/*
+ * B9c14: the fulfillment-scoped shipment surface, legacy packages/marvel/src/Rest/Routes.php lines 708-728
+ * (verbatim URLs, gates and names). The legacy controller-constructor middleware is registered per route
+ * here, the same effective gate.
+ */
+Route::prefix('v1/admin/fulfillments')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::post('create-shipments', [ShipmentController::class, 'bulkCreateShipments'])->middleware('permission:'.Permission::WMS_SHIPMENTS_BULK_CREATE)->name('api.admin.fulfillments.create-shipments');
+    Route::post('{id}/shipments', [ShipmentController::class, 'store'])->whereNumber('id')->middleware('permission:'.Permission::WMS_SHIPMENTS_CREATE)->name('api.admin.fulfillments.shipments.store');
+});
+
+Route::prefix('v1/admin/shipments')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [ShipmentController::class, 'index'])->middleware('permission:'.Permission::WMS_SHIPMENTS_INDEX)->name('api.admin.shipments.index');
+    Route::get('{id}', [ShipmentController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::WMS_SHIPMENTS_SHOW)->name('api.admin.shipments.show');
+    // #148: audited provider override. Deliberately outside the read-only
+    // admin/shipping/providers surface; an AWB cannot be reassigned in place.
+    Route::post('{id}/provider-override', [ShippingProviderOverrideController::class, 'override'])->whereNumber('id')->middleware('permission:'.Permission::SHIPPING_PROVIDER_OVERRIDE)->name('api.admin.shipments.provider-override');
+    Route::post('bulk-dispatch', [ShipmentController::class, 'bulkDispatch'])->middleware('permission:'.Permission::WMS_SHIPMENTS_BULK_DISPATCH)->name('api.admin.shipments.bulk-dispatch');
+    Route::post('bulk-deliver', [ShipmentController::class, 'bulkDeliver'])->middleware('permission:'.Permission::WMS_SHIPMENTS_BULK_DELIVER)->name('api.admin.shipments.bulk-deliver');
+    Route::post('{id}/dispatch', [ShipmentController::class, 'dispatchShipment'])->whereNumber('id')->middleware('permission:'.Permission::WMS_SHIPMENTS_DISPATCH)->name('api.admin.shipments.dispatch');
+    Route::post('{id}/deliver', [ShipmentController::class, 'markDelivered'])->whereNumber('id')->middleware('permission:'.Permission::WMS_SHIPMENTS_DELIVER)->name('api.admin.shipments.deliver');
+    Route::post('{id}/cancel', [ShipmentController::class, 'cancelShipment'])->whereNumber('id')->middleware('permission:'.Permission::WMS_SHIPMENTS_CANCEL)->name('api.admin.shipments.cancel');
+    Route::post('{id}/manual-correction', [ShipmentController::class, 'manualCorrection'])->whereNumber('id')->middleware('permission:'.Permission::WMS_SHIPMENTS_MANUAL_CORRECT)->name('api.admin.shipments.manual-correction');
 });
