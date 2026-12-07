@@ -51,21 +51,33 @@ class ReturnItem extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<ReturnRequest, $this>
+     */
     public function returnRequest(): BelongsTo
     {
         return $this->belongsTo(ReturnRequest::class);
     }
 
+    /**
+     * @return BelongsTo<OrderProduct, $this>
+     */
     public function orderItem(): BelongsTo
     {
         return $this->belongsTo(OrderProduct::class, 'order_item_id');
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /**
+     * @return BelongsTo<FulfillmentItem, $this>
+     */
     public function fulfillmentItem(): BelongsTo
     {
         return $this->belongsTo(FulfillmentItem::class);

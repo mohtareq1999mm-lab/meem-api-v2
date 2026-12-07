@@ -5,6 +5,7 @@ namespace Modules\Order\Providers;
 use App\Contracts\Shipping\ShippingProviderPoller;
 use Modules\Order\Services\OrderDomainConsequences;
 use Modules\Order\Services\OrderTransitionConsequences;
+use Modules\Order\Services\Shipment\CarrierReturnLinkService;
 use Modules\Order\Services\Shipment\Contracts\LinksCarrierReturns;
 use Modules\Order\Services\Shipment\Contracts\RecordsCarrierEvidence;
 use Modules\Order\Services\Shipment\Outbox\CarrierCancellationOutboxProcessor;
@@ -12,7 +13,6 @@ use Modules\Order\Services\Shipment\Outbox\CarrierCancellationOutboxReconciler;
 use Modules\Order\Services\Shipment\Outbox\ShippingOutboxProcessor;
 use Modules\Order\Services\Shipment\Outbox\ShippingOutboxReconciler;
 use Modules\Order\Services\Shipment\Providers\NullCarrierEvidenceRecorder;
-use Modules\Order\Services\Shipment\Providers\NullCarrierReturnLinker;
 use Modules\Order\Services\Shipment\Providers\UnboundShippingProviderPoller;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -57,10 +57,9 @@ class OrderServiceProvider extends ModuleServiceProvider
         $this->app->bind(ShippingProviderPoller::class, UnboundShippingProviderPoller::class);
         $this->app->bind(ShippingOutboxReconciler::class, CarrierCancellationOutboxReconciler::class);
 
-        // B9d1: the provider-event processor's two evidence seams stay inert until their domains are ported.
-        // The return linker throws CarrierReturnLinkSkipped, which is exactly the legacy "no suitable return
-        // request" branch; the evidence recorder is a no-op until the returns and COD recorders land.
-        $this->app->bind(LinksCarrierReturns::class, NullCarrierReturnLinker::class);
+        // B9d1/B9d2: the carrier-return linker is the real adapter into ReturnService; the evidence recorder stays
+        // a no-op until the POD, delivery-attempt and COD domains land.
+        $this->app->bind(LinksCarrierReturns::class, CarrierReturnLinkService::class);
         $this->app->bind(RecordsCarrierEvidence::class, NullCarrierEvidenceRecorder::class);
     }
 }
