@@ -6,8 +6,22 @@ namespace Modules\Order\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Modules\Users\Models\User;
 
+/**
+ * @property int $id
+ * @property int $shipment_id
+ * @property int|null $order_id
+ * @property int $actor_id
+ * @property int|null $timeline_event_id
+ * @property string $old_status
+ * @property string $new_status
+ * @property string $reason
+ * @property array<string,mixed>|null $metadata
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class ShipmentManualCorrection extends Model
 {
     protected $table = 'shipment_manual_corrections';

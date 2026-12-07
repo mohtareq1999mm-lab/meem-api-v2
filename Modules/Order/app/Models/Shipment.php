@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 use Modules\Users\Models\User;
+use Modules\Warehouse\Models\Fulfillment;
 use RuntimeException;
 
 /**
@@ -145,6 +146,17 @@ class Shipment extends Model
                 throw new RuntimeException(__('wms.shipment.returned_immutable', ['shipment' => $shipment->id]));
             }
         });
+    }
+
+    /**
+     * P9-8: the fulfillment a WMS-surfaced shipment belongs to. Null for order-only labels, which are not
+     * part of the WMS surface.
+     *
+     * @return BelongsTo<Fulfillment, $this>
+     */
+    public function fulfillment(): BelongsTo
+    {
+        return $this->belongsTo(Fulfillment::class);
     }
 
     /**
