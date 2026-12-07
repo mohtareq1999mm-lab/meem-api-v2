@@ -26,11 +26,17 @@ class PackageItem extends Model
         'quantity' => 'decimal:2',
     ];
 
+    /**
+     * @return BelongsTo<Package, $this>
+     */
     public function package(): BelongsTo
     {
         return $this->belongsTo(Package::class);
     }
 
+    /**
+     * @return BelongsTo<FulfillmentItem, $this>
+     */
     public function fulfillmentItem(): BelongsTo
     {
         return $this->belongsTo(FulfillmentItem::class);
