@@ -8,6 +8,7 @@ use Modules\Marketing\Http\Controllers\CouponController;
 use Modules\Marketing\Http\Controllers\CouponRulesController;
 use Modules\Marketing\Http\Controllers\CouponTargetingController;
 use Modules\Marketing\Http\Controllers\FlashSaleController;
+use Modules\Marketing\Http\Controllers\General\CouponController as GeneralCouponController;
 use Modules\Marketing\Http\Controllers\General\FlashSaleController as GeneralFlashSaleController;
 use Modules\Marketing\Http\Controllers\General\PromotionController as GeneralPromotionController;
 use Modules\Marketing\Http\Controllers\PromotionController;
@@ -64,4 +65,19 @@ Route::prefix('v1/general')->middleware(['api', 'throttle:public-api'])->group(f
     Route::get('flash-sale-products', [GeneralFlashSaleController::class, 'getFlashSalesAndHereProductsByQtySet']);
     Route::get('flash-sale-products-ending-this-week', [GeneralFlashSaleController::class, 'getFlashSaleProductsEndingThisWeek']);
     Route::get('flash-sale-products-ending-today', [GeneralFlashSaleController::class, 'getFlashSaleProductsEndingToday']);
+
+    // B2c storefront coupons: legacy routes/api.php line 90 (public listing).
+    Route::get('coupons', [GeneralCouponController::class, 'index']);
+});
+
+/*
+ * B2c storefront coupons (customer side): legacy routes/api.php lines 269-272,
+ * inside the v1/general authenticated group (api + auth:sanctum +
+ * throttle:authenticated, legacy line 267).
+ */
+Route::prefix('v1/general')->middleware(['api', 'auth:sanctum', 'throttle:authenticated'])->group(function () {
+    Route::get('coupons/mine', [GeneralCouponController::class, 'myCoupons']);
+    Route::get('coupons/available', [GeneralCouponController::class, 'available']);
+    Route::post('coupons/apply', [GeneralCouponController::class, 'applyCoupon']);
+    Route::post('coupons/{id}/claim', [GeneralCouponController::class, 'claim'])->whereNumber('id');
 });

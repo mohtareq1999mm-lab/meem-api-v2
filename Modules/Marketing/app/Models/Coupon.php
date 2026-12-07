@@ -24,6 +24,7 @@ use Throwable;
  * @property int $id
  * @property string $code
  * @property string $slug
+ * @property array<string, string> $name
  * @property string|null $discount_type
  * @property float|null $discount
  * @property float|null $max_discount_amount
