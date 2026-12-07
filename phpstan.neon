@@ -536,3 +536,20 @@ parameters:
         -
             identifier: property.notFound
             path: Modules/Order/app/Services/Shipment/ProviderAssignmentService.php
+
+        # Parity port of the shipping outbox service (B9c13): the legacy code keeps the
+        # `$status !== null` guard on RequestException::response()->status() even though the
+        # ported PHPDoc types it as int. Behaviour is pinned by
+        # tests/Feature/Order/ShipmentCoreTest.php
+        # (docs/specs/remaining/tickets/B9c13-shipment-core.md).
+        -
+            identifier: notIdentical.alwaysTrue
+            path: Modules/Order/app/Services/Shipment/Outbox/ShippingOutboxService.php
+
+        # Parity port of the shipment authority (B9c13): the legacy
+        # reconcileExternalBookingResult() keeps `$reconciliation['outcome'] ?? ''` even though its own
+        # PHPDoc marks the key required. Behaviour is pinned by
+        # tests/Feature/Order/ShipmentCoreTest.php (docs/specs/remaining/tickets/B9c13-shipment-core.md).
+        -
+            identifier: nullCoalesce.offset
+            path: Modules/Order/app/Services/ShipmentService.php
