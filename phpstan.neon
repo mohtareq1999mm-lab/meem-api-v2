@@ -68,6 +68,11 @@ parameters:
                 - function.alreadyNarrowedType
                 - property.notFound
             path: Modules/Users/app/Models/User.php
+        # B9d1 parity port: the manual match correction keeps the legacy "null provider code" guard for
+        # pre-provider shipments even though the inbox column is NOT NULL. Behaviour stays as legacy wrote it.
+        -
+            identifier: notIdentical.alwaysTrue
+            path: Modules/Order/app/Services/Shipment/ShippingWebhookMatchCorrectionService.php
         # Parity port: legacy controller stores the (always true) license check result and never reads it.
         -
             identifier: property.onlyWritten
