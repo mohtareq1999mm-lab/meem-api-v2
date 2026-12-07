@@ -25,6 +25,7 @@ use RuntimeException;
  * @property string $uuid
  * @property int $order_id
  * @property int|null $fulfillment_id
+ * @property-read Fulfillment|null $fulfillment
  * @property int|null $packing_task_id
  * @property string|null $tracking_number
  * @property string|null $provider_shipment_id
