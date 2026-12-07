@@ -217,13 +217,13 @@ class BatchController extends WmsAdminController
             $this->unprocessable($e->getMessage());
         } catch (\RuntimeException $e) {
             $this->unprocessable($e->getMessage());
-        // Legacy carried a third `catch (QueryException)` here with the
-        // duplicate-key replay fallback. It was unreachable: QueryException
-        // extends PDOException extends RuntimeException, so the branch above
-        // already owned every database failure — in legacy too, a lost
-        // idempotency race returned 422 and never replayed. Removed as dead
-        // code to preserve the behaviour that actually ran; the read-only
-        // replay probe above is what serves a genuine replay.
+            // Legacy carried a third `catch (QueryException)` here with the
+            // duplicate-key replay fallback. It was unreachable: QueryException
+            // extends PDOException extends RuntimeException, so the branch above
+            // already owned every database failure — in legacy too, a lost
+            // idempotency race returned 422 and never replayed. Removed as dead
+            // code to preserve the behaviour that actually ran; the read-only
+            // replay probe above is what serves a genuine replay.
         }
 
         return $this->apiResponse(
