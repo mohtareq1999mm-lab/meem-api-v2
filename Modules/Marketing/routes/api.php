@@ -2,6 +2,7 @@
 
 use App\Enums\Permission as P;
 use Illuminate\Support\Facades\Route;
+use Modules\Marketing\Http\Controllers\Admin\GoogleAdsController;
 use Modules\Marketing\Http\Controllers\CouponAssignmentController;
 use Modules\Marketing\Http\Controllers\CouponConfigurationController;
 use Modules\Marketing\Http\Controllers\CouponController;
@@ -80,4 +81,21 @@ Route::prefix('v1/general')->middleware(['api', 'auth:sanctum', 'throttle:authen
     Route::get('coupons/available', [GeneralCouponController::class, 'available']);
     Route::post('coupons/apply', [GeneralCouponController::class, 'applyCoupon']);
     Route::post('coupons/{id}/claim', [GeneralCouponController::class, 'claim'])->whereNumber('id');
+});
+
+/*
+ * B5 product google-ads: legacy routes/api.php lines 393-403 (its own
+ * api + auth:sanctum + throttle:admin group, no permission middleware and no
+ * lang middleware, exactly as legacy wrote it).
+ */
+Route::prefix('v1')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('products/{product}/google-ads', [GoogleAdsController::class, 'index'])
+        ->whereNumber('product')
+        ->name('api.admin.products.google-ads.index');
+    Route::post('products/{product}/google-ads', [GoogleAdsController::class, 'store'])
+        ->whereNumber('product')
+        ->name('api.admin.products.google-ads.store');
+    Route::patch('google-ads/{adCampaign}/toggle', [GoogleAdsController::class, 'toggleStatus'])
+        ->whereNumber('adCampaign')
+        ->name('api.admin.google-ads.toggle');
 });
