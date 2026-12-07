@@ -14,5 +14,6 @@
     "Notifications": true,
     "Warehouse": true,
     "Order": true,
-    "Invoice": true
+    "Invoice": true,
+    "Finance": true
 }
