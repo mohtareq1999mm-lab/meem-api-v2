@@ -52,16 +52,25 @@ class Package extends Model
         'handed_off_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Fulfillment, $this>
+     */
     public function fulfillment(): BelongsTo
     {
         return $this->belongsTo(Fulfillment::class);
     }
 
+    /**
+     * @return BelongsTo<PackingTask, $this>
+     */
     public function packingTask(): BelongsTo
     {
         return $this->belongsTo(PackingTask::class);
     }
 
+    /**
+     * @return HasMany<PackageItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(PackageItem::class);
