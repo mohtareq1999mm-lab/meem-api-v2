@@ -81,21 +81,33 @@ class ReturnRequest extends Model
         'provider_return_metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    /**
+     * @return BelongsTo<Fulfillment, $this>
+     */
     public function fulfillment(): BelongsTo
     {
         return $this->belongsTo(Fulfillment::class);
     }
 
+    /**
+     * @return BelongsTo<Shipment, $this>
+     */
     public function shipment(): BelongsTo
     {
         return $this->belongsTo(Shipment::class);
     }
 
+    /**
+     * @return BelongsTo<Warehouse, $this>
+     */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
@@ -121,6 +133,9 @@ class ReturnRequest extends Model
         return $this->belongsTo(User::class, 'inspected_by');
     }
 
+    /**
+     * @return HasMany<ReturnItem, $this>
+     */
     public function returnItems(): HasMany
     {
         return $this->hasMany(ReturnItem::class);

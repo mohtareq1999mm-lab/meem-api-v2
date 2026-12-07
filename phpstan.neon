@@ -68,6 +68,13 @@ parameters:
                 - function.alreadyNarrowedType
                 - property.notFound
             path: Modules/Users/app/Models/User.php
+        # B9d2 parity port: the legacy return service keeps defensive nullsafe chains on its relations
+        # (legacy rows can lack them) and an is_string() guard over array keys. Behaviour stays as legacy.
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - nullsafe.neverNull
+            path: Modules/Warehouse/app/Services/ReturnService.php
         # B9d1 parity port: the manual match correction keeps the legacy "null provider code" guard for
         # pre-provider shipments even though the inbox column is NOT NULL. Behaviour stays as legacy wrote it.
         -

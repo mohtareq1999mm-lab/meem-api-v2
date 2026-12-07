@@ -73,7 +73,8 @@ same service seams, with the same behaviour, and the ported tests are their driv
 - **D5** — `LinksCarrierReturns` is bound to `NullCarrierReturnLinker`, which throws
   `CarrierReturnLinkSkipped`. That is exactly the legacy "no suitable return request" branch the processor
   catches, so a `returned` status still lands on the shipment and the link is skipped until the returns
-  domain is ported.
+  domain is ported. **Superseded in B9d2**, which ports the real `CarrierReturnLinkService` and removes this
+  placeholder.
 - **D6** — `orderingKey()` reads `received_at` without a null-coalesce: the column is `NOT NULL`, and PHPStan
   proved the legacy `?? 0` unreachable. `occurred_at` keeps its null-coalesce (nullable column).
 - **D7** — one scoped PHPStan `notIdentical.alwaysTrue` ignore on `ShippingWebhookMatchCorrectionService`: the
