@@ -21,14 +21,14 @@ use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
-const WSH_ALL = [
+const WSHP_ALL = [
     'view-shipment', 'create-shipment', 'update-shipment', 'shipping-provider.override',
     'wms-shipments.index', 'wms-shipments.show', 'wms-shipments.create', 'wms-shipments.bulk-create',
     'wms-shipments.bulk-dispatch', 'wms-shipments.bulk-deliver', 'wms-shipments.dispatch',
     'wms-shipments.deliver', 'wms-shipments.cancel', 'wms-shipments.manual-correct',
 ];
 
-function wshUser(?int $warehouseId = null, array $permissions = WSH_ALL): User
+function wshpUser(?int $warehouseId = null, array $permissions = WSHP_ALL): User
 {
     $user = User::factory()->create(['type' => 'admin', 'warehouse_id' => $warehouseId]);
     foreach ($permissions as $p) {
@@ -40,24 +40,24 @@ function wshUser(?int $warehouseId = null, array $permissions = WSH_ALL): User
     return $user;
 }
 
-function wshWarehouse(): Warehouse
+function wshpWarehouse(): Warehouse
 {
     static $n = 0;
     $n++;
 
     return Warehouse::create([
-        'code' => "WSHW{$n}",
+        'code' => "WSHPW{$n}",
         'name' => "Shipment HTTP warehouse {$n}",
         'is_default' => Warehouse::where('is_default', true)->doesntExist(),
     ]);
 }
 
-function wshFulfillment(string $status = 'ready_to_ship', ?Warehouse $warehouse = null): Fulfillment
+function wshpFulfillment(string $status = 'ready_to_ship', ?Warehouse $warehouse = null): Fulfillment
 {
     static $n = 0;
     $n++;
 
-    $warehouse ??= wshWarehouse();
+    $warehouse ??= wshpWarehouse();
 
     $product = Product::create([
         'name' => ['en' => "Shipment HTTP product {$n}", 'ar' => "منتج {$n}"],
@@ -68,7 +68,7 @@ function wshFulfillment(string $status = 'ready_to_ship', ?Warehouse $warehouse 
         'status' => true,
         'product_type' => 'simple',
         'item_type' => ItemType::PHYSICAL,
-        'sku' => "WSH-SKU-{$n}",
+        'sku' => "WSHP-SKU-{$n}",
     ]);
 
     $order = Order::create([
@@ -83,9 +83,9 @@ function wshFulfillment(string $status = 'ready_to_ship', ?Warehouse $warehouse 
 
     $location = Location::create([
         'warehouse_id' => $warehouse->id,
-        'code' => "WSH-BIN-{$n}",
+        'code' => "WSHP-BIN-{$n}",
         'name' => "Bin {$n}",
-        'barcode' => "WSH-LOC-BC-{$n}",
+        'barcode' => "WSHP-LOC-BC-{$n}",
         'status' => 'active',
         'type' => 'storage',
         'priority' => 1,
@@ -103,7 +103,7 @@ function wshFulfillment(string $status = 'ready_to_ship', ?Warehouse $warehouse 
         'warehouse_id' => $warehouse->id,
         'warehouse_code' => $warehouse->code,
         'warehouse_name' => $warehouse->name,
-        'fulfillment_number' => 'WSH-'.$n,
+        'fulfillment_number' => 'WSHP-'.$n,
         'status' => $status,
         'priority' => 'normal',
     ]);
@@ -132,15 +132,15 @@ function wshFulfillment(string $status = 'ready_to_ship', ?Warehouse $warehouse 
     return $fulfillment;
 }
 
-function wshShipment(Fulfillment $fulfillment, ?string $key = null): Shipment
+function wshpShipment(Fulfillment $fulfillment, ?string $key = null): Shipment
 {
     return app(ShipmentService::class)->createForFulfillment($fulfillment, ['courier' => 'internal'], $key);
 }
 
 it('creates a shipment over HTTP, replays it as 200 and refuses a key bound elsewhere with 409', function () {
-    $warehouse = wshWarehouse();
-    $fulfillment = wshFulfillment('ready_to_ship', $warehouse);
-    wshUser((int) $warehouse->id);
+    $warehouse = wshpWarehouse();
+    $fulfillment = wshpFulfillment('ready_to_ship', $warehouse);
+    wshpUser((int) $warehouse->id);
 
     $created = $this->postJson("/api/v1/admin/fulfillments/{$fulfillment->id}/shipments", [
         'courier' => 'internal',
@@ -158,20 +158,20 @@ it('creates a shipment over HTTP, replays it as 200 and refuses a key bound else
     $replay->assertStatus(200);
     expect($replay->json('data.id'))->toBe($created->json('data.id'));
 
-    $other = wshFulfillment('ready_to_ship', $warehouse);
+    $other = wshpFulfillment('ready_to_ship', $warehouse);
     $this->postJson("/api/v1/admin/fulfillments/{$other->id}/shipments", ['idempotency_key' => 'http-key-1'])
         ->assertStatus(409);
 
-    $notReady = wshFulfillment('picked', $warehouse);
+    $notReady = wshpFulfillment('picked', $warehouse);
     $this->postJson("/api/v1/admin/fulfillments/{$notReady->id}/shipments", [])
         ->assertStatus(422);
 });
 
 it('lists and shows shipments inside the actor warehouse and hides a foreign warehouse shipment', function () {
-    $fulfillment = wshFulfillment();
-    $shipment = wshShipment($fulfillment);
+    $fulfillment = wshpFulfillment();
+    $shipment = wshpShipment($fulfillment);
 
-    wshUser((int) $fulfillment->warehouse_id);
+    wshpUser((int) $fulfillment->warehouse_id);
 
     $this->getJson('/api/v1/admin/shipments?fulfillment_id='.$fulfillment->id)
         ->assertStatus(200)
@@ -182,17 +182,17 @@ it('lists and shows shipments inside the actor warehouse and hides a foreign war
         ->assertJsonPath('data.fulfillment_id', $fulfillment->id);
 
     // A foreign warehouse actor cannot see the row (404 anti-enumeration on reads).
-    $foreign = wshWarehouse();
-    wshUser((int) $foreign->id);
+    $foreign = wshpWarehouse();
+    wshpUser((int) $foreign->id);
 
     $this->getJson("/api/v1/admin/shipments/{$shipment->id}")->assertStatus(404);
 });
 
 it('dispatches, delivers and cancels a shipment over HTTP', function () {
-    $warehouse = wshWarehouse();
-    $fulfillment = wshFulfillment('ready_to_ship', $warehouse);
-    $shipment = wshShipment($fulfillment);
-    wshUser((int) $warehouse->id);
+    $warehouse = wshpWarehouse();
+    $fulfillment = wshpFulfillment('ready_to_ship', $warehouse);
+    $shipment = wshpShipment($fulfillment);
+    wshpUser((int) $warehouse->id);
 
     $this->postJson("/api/v1/admin/shipments/{$shipment->id}/dispatch", ['notes' => 'handed over'])
         ->assertStatus(200)
@@ -206,7 +206,7 @@ it('dispatches, delivers and cancels a shipment over HTTP', function () {
     $this->postJson("/api/v1/admin/shipments/{$shipment->id}/cancel", ['reason' => 'customer changed mind'])
         ->assertStatus(422);
 
-    $second = wshShipment(wshFulfillment('ready_to_ship', $warehouse));
+    $second = wshpShipment(wshpFulfillment('ready_to_ship', $warehouse));
     $this->postJson("/api/v1/admin/shipments/{$second->id}/cancel", ['reason' => 'address wrong'])
         ->assertStatus(200)
         ->assertJsonPath('data.status', 'cancelled')
@@ -214,10 +214,10 @@ it('dispatches, delivers and cancels a shipment over HTTP', function () {
 });
 
 it('runs the bulk create, dispatch and deliver commands with per-row reporting', function () {
-    $warehouse = wshWarehouse();
-    $first = wshFulfillment('ready_to_ship', $warehouse);
-    $second = wshFulfillment('ready_to_ship', $warehouse);
-    wshUser((int) $warehouse->id);
+    $warehouse = wshpWarehouse();
+    $first = wshpFulfillment('ready_to_ship', $warehouse);
+    $second = wshpFulfillment('ready_to_ship', $warehouse);
+    wshpUser((int) $warehouse->id);
 
     $bulk = $this->postJson('/api/v1/admin/fulfillments/create-shipments', [
         'fulfillment_ids' => [$first->id, $second->id],
@@ -236,10 +236,10 @@ it('runs the bulk create, dispatch and deliver commands with per-row reporting',
 });
 
 it('records a manual correction and refuses a reasonless one', function () {
-    $warehouse = wshWarehouse();
-    $fulfillment = wshFulfillment('ready_to_ship', $warehouse);
-    $shipment = wshShipment($fulfillment);
-    wshUser((int) $warehouse->id);
+    $warehouse = wshpWarehouse();
+    $fulfillment = wshpFulfillment('ready_to_ship', $warehouse);
+    $shipment = wshpShipment($fulfillment);
+    wshpUser((int) $warehouse->id);
 
     $this->postJson("/api/v1/admin/shipments/{$shipment->id}/manual-correction", [
         'status' => 'picked_up',
@@ -254,12 +254,12 @@ it('records a manual correction and refuses a reasonless one', function () {
 });
 
 it('overrides the provider over HTTP and refuses an unconfigured one', function () {
-    $warehouse = wshWarehouse();
-    $fulfillment = wshFulfillment('ready_to_ship', $warehouse);
-    $shipment = wshShipment($fulfillment);
+    $warehouse = wshpWarehouse();
+    $fulfillment = wshpFulfillment('ready_to_ship', $warehouse);
+    $shipment = wshpShipment($fulfillment);
     // The override surface crosses warehouses only for a manage-warehouse
     // holder (legacy WarehouseAccess rule), which an order-only label needs.
-    wshUser((int) $warehouse->id, array_merge(WSH_ALL, ['manage-warehouse']));
+    wshpUser((int) $warehouse->id, array_merge(WSHP_ALL, ['manage-warehouse']));
 
     // A fulfillment-scoped shipment already carries label evidence, so an
     // in-place provider swap refuses with the AWB lock (legacy #148 rule).
