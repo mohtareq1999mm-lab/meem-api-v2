@@ -52,16 +52,25 @@ class FulfillmentBatch extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Warehouse, $this>
+     */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * @return HasMany<PickingTask, $this>
+     */
     public function pickingTasks(): HasMany
     {
         return $this->hasMany(PickingTask::class, 'batch_id');

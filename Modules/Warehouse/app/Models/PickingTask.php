@@ -27,6 +27,7 @@ use Modules\Users\Models\User;
  * @property array<int,mixed>|null $scan_log
  * @property string|null $notes
  * @property array<string,mixed>|null $metadata
+ * @property array<string,mixed>|null $consolidated_info runtime-only, set by BatchPickingService::getNextTask
  */
 class PickingTask extends Model
 {
