@@ -475,6 +475,19 @@ parameters:
                 - nullsafe.neverNull
             path: Modules/Warehouse/app/Services/PickingExecutionService.php
 
+        # Parity port of the batch (wave) picking service (B9c6): the legacy code keeps the
+        # method_exists() probe on the assignee, reads the scan payload through `??` on keys the
+        # controller always sends, and keeps the legacy `product_location_id !== null` guard even
+        # though the ported model documents the column as required. Behaviour is pinned by
+        # tests/Feature/Warehouse/BatchPickingTest.php
+        # (docs/specs/remaining/tickets/B9c6-batch-picking.md).
+        -
+            identifiers:
+                - function.alreadyNarrowedType
+                - nullCoalesce.offset
+                - notIdentical.alwaysTrue
+            path: Modules/Warehouse/app/Services/BatchPickingService.php
+
         # Parity port of the admin analytics controllers (B7b): legacy's authorizeAdmin() chains
         # method_exists()/can() probes that Larastan can already resolve for the v2 User model, and the export
         # controller repeats the same chain. The authorization outcome is pinned by
