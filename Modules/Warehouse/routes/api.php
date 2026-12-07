@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Warehouse\Http\Controllers\BarcodeScanController;
+use Modules\Warehouse\Http\Controllers\BatchController;
 use Modules\Warehouse\Http\Controllers\FulfillmentController;
 use Modules\Warehouse\Http\Controllers\InventoryController;
 use Modules\Warehouse\Http\Controllers\LocationController;
@@ -119,4 +120,23 @@ Route::prefix('v1/admin/picking-tasks')->middleware(['api', 'auth:sanctum', 'thr
     Route::post('{id}/record-pick', [PickingController::class, 'recordPick'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_RECORD_PICK)->name('api.admin.picking-tasks.record-pick');
     Route::post('{id}/skip', [PickingController::class, 'skip'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_SKIP)->name('api.admin.picking-tasks.skip');
     Route::post('{id}/reallocate', [PickingController::class, 'reallocate'])->whereNumber('id')->middleware('permission:'.Permission::PICKING_TASKS_REALLOCATE)->name('api.admin.picking-tasks.reallocate');
+});
+
+/*
+ * B9c10 batches: legacy packages/marvel/src/Rest/Routes.php lines 663-675 (verbatim URLs, gates and names).
+ * `pending-fulfillments` is registered before `{id}` so the literal segment wins over the numeric wildcard.
+ */
+Route::prefix('v1/admin/batches')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [BatchController::class, 'index'])->middleware('permission:'.Permission::BATCH_INDEX)->name('api.admin.batches.index');
+    Route::post('/', [BatchController::class, 'store'])->middleware('permission:'.Permission::BATCH_CREATE)->name('api.admin.batches.store');
+    Route::get('pending-fulfillments', [BatchController::class, 'pendingFulfillments'])->middleware('permission:'.Permission::BATCH_PENDING_FULFILLMENTS)->name('api.admin.batches.pending-fulfillments');
+    Route::get('{id}', [BatchController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_SHOW)->name('api.admin.batches.show');
+    Route::get('{id}/next-task', [BatchController::class, 'nextTask'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_NEXT_TASK)->name('api.admin.batches.next-task');
+    Route::post('{id}/assign', [BatchController::class, 'assign'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_ASSIGN)->name('api.admin.batches.assign');
+    Route::post('{id}/start', [BatchController::class, 'start'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_START)->name('api.admin.batches.start');
+    Route::post('{id}/refresh-progress', [BatchController::class, 'refreshProgress'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_REFRESH_PROGRESS)->name('api.admin.batches.refresh-progress');
+    Route::post('{id}/complete', [BatchController::class, 'complete'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_COMPLETE)->name('api.admin.batches.complete');
+    Route::post('{id}/cancel', [BatchController::class, 'cancel'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_CANCEL)->name('api.admin.batches.cancel');
+    Route::post('{id}/retry', [BatchController::class, 'retry'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_RETRY)->name('api.admin.batches.retry');
+    Route::post('{id}/confirm-location', [BatchController::class, 'confirmLocation'])->whereNumber('id')->middleware('permission:'.Permission::BATCH_CONFIRM_LOCATION)->name('api.admin.batches.confirm-location');
 });
