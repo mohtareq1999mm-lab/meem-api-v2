@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 use Modules\Warehouse\Http\Controllers\BarcodeScanController;
+use Modules\Warehouse\Http\Controllers\FulfillmentController;
 use Modules\Warehouse\Http\Controllers\InventoryController;
 use Modules\Warehouse\Http\Controllers\LocationController;
 use Modules\Warehouse\Http\Controllers\WarehouseController;
@@ -80,4 +81,17 @@ Route::prefix('v1/admin/inventory')->middleware(['api', 'auth:sanctum', 'throttl
     Route::get('overview', [InventoryController::class, 'overview'])->middleware('permission:'.Permission::INVENTORY_OVERVIEW)->name('api.admin.inventory.overview');
     Route::get('operations', [InventoryController::class, 'operations'])->middleware('permission:'.Permission::INVENTORY_OPERATIONS_INDEX)->name('api.admin.inventory.operations.index');
     Route::get('operations/{key}', [InventoryController::class, 'operationStatus'])->middleware('permission:'.Permission::INVENTORY_OPERATIONS_SHOW)->name('api.admin.inventory.operations.show');
+});
+
+/*
+ * B9c8b fulfillments: legacy packages/marvel/src/Rest/Routes.php lines 639-646 (verbatim URLs, gates and names).
+ * `{id}/create-tasks` and `{id}/complete-picking` belong to PickingController and land with the
+ * picking-tasks group in B9c9, as does `admin/fulfillment-items/{id}/assign-placement` (line 648-650).
+ */
+Route::prefix('v1/admin/fulfillments')->middleware(['api', 'auth:sanctum', 'throttle:admin'])->group(function () {
+    Route::get('/', [FulfillmentController::class, 'index'])->middleware('permission:'.Permission::FULFILLMENTS_INDEX)->name('api.admin.fulfillments.index');
+    Route::post('/release', [FulfillmentController::class, 'release'])->middleware('permission:'.Permission::FULFILLMENT_CREATE)->name('api.admin.fulfillments.release');
+    Route::get('{id}', [FulfillmentController::class, 'show'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_SHOW)->name('api.admin.fulfillments.show');
+    Route::post('{id}/cancel', [FulfillmentController::class, 'cancel'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENT_CANCEL)->name('api.admin.fulfillments.cancel');
+    Route::post('{id}/assign', [FulfillmentController::class, 'assign'])->whereNumber('id')->middleware('permission:'.Permission::FULFILLMENTS_ASSIGN)->name('api.admin.fulfillments.assign');
 });
