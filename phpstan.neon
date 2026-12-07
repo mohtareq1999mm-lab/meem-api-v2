@@ -477,14 +477,13 @@ parameters:
 
         # Parity port of the batch (wave) picking service (B9c6): the legacy code keeps the
         # method_exists() probe on the assignee, reads the scan payload through `??` on keys the
-        # controller always sends, and passes $override through the transaction closure without
-        # reading it (the legacy confirmLocationPick never consults it). Behaviour is pinned by
+        # controller always sends, and keeps the legacy `product_location_id !== null` guard even
+        # though the ported model documents the column as required. Behaviour is pinned by
         # tests/Feature/Warehouse/BatchPickingTest.php
         # (docs/specs/remaining/tickets/B9c6-batch-picking.md).
         -
             identifiers:
                 - function.alreadyNarrowedType
-                - closure.unusedUse
                 - nullCoalesce.offset
                 - notIdentical.alwaysTrue
             path: Modules/Warehouse/app/Services/BatchPickingService.php
