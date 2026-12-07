@@ -62,21 +62,33 @@ class PickingTask extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<FulfillmentBatch, $this>
+     */
     public function batch(): BelongsTo
     {
         return $this->belongsTo(FulfillmentBatch::class, 'batch_id');
     }
 
+    /**
+     * @return BelongsTo<FulfillmentItem, $this>
+     */
     public function fulfillmentItem(): BelongsTo
     {
         return $this->belongsTo(FulfillmentItem::class);
     }
 
+    /**
+     * @return BelongsTo<ProductLocation, $this>
+     */
     public function productLocation(): BelongsTo
     {
         return $this->belongsTo(ProductLocation::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function claimedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'claimed_by');
